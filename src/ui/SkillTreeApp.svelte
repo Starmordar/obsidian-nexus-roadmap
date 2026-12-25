@@ -4,7 +4,9 @@
   import CanvasControls from './canvas/CanvasControls.svelte';
   import CanvasTooltip from './canvas/CanvasTooltip.svelte';
   import HudBar from './hud/HudBar.svelte';
+  import QuickJumpPalette from './hud/QuickJumpPalette.svelte';
   import InspectorDrawer from './inspector/InspectorDrawer.svelte';
+  import { registerAppShortcuts } from './state/register-app-shortcuts.ts';
   import type { SkillTreeUiActions, SkillTreeUiState } from './state/types.ts';
   import { setSkillTreeContext } from './state/ui-context.ts';
 
@@ -28,6 +30,22 @@
   let canvasWrapperEl: HTMLElement | undefined = $state();
   let isResizingDrawer = $state(false);
   let isFolderMenuOpen = $state(false);
+  let isQuickJumpOpen = $state(false);
+  let folderCloseSignal = $state(0);
+
+  function openQuickJump() {
+    if (isFolderMenuOpen) folderCloseSignal += 1;
+    isQuickJumpOpen = true;
+  }
+
+  function closeQuickJump() {
+    isQuickJumpOpen = false;
+  }
+
+  function handleFolderMenuOpenChange(open: boolean) {
+    isFolderMenuOpen = open;
+    if (open && isQuickJumpOpen) isQuickJumpOpen = false;
+  }
 
   onMount(() => {
     if (!canvasWrapperEl) return;
@@ -40,51 +58,40 @@
     resizeObserver.observe(canvasWrapperEl);
 
     const hostWin = rootEl?.ownerDocument.defaultView ?? window;
-    function handleWindowKeydown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      if (!rootEl?.isConnected) return;
-      if (isFolderMenuOpen) return;
-      if (isEditableElement(event.target)) return;
-
-      actions.onClearHighlight();
-    }
-
-    hostWin.addEventListener('keydown', handleWindowKeydown);
+    const disposeShortcuts = registerAppShortcuts(hostWin, {
+      getRootEl: () => rootEl,
+      isFolderMenuOpen: () => isFolderMenuOpen,
+      isQuickJumpOpen: () => isQuickJumpOpen,
+      onOpenQuickJump: openQuickJump,
+      onCloseQuickJump: closeQuickJump,
+      onClearHighlight: actions.onClearHighlight,
+    });
 
     return () => {
       resizeObserver.disconnect();
-      hostWin.removeEventListener('keydown', handleWindowKeydown);
+      disposeShortcuts();
     };
   });
-
-  function isEditableElement(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-
-    return (
-      target.tagName === 'INPUT' ||
-      target.tagName === 'TEXTAREA' ||
-      target.isContentEditable
-    );
-  }
 </script>
 
 <div
   bind:this={rootEl}
   class={[
-    'flex flex-col w-full h-full overflow-hidden bg-cr-canvas [background-image:var(--cr-bg-canvas-gradient)] [background-size:100%_100%]',
+    'relative flex flex-col w-full h-full overflow-hidden bg-cr-canvas [background-image:var(--cr-bg-canvas-gradient)] [background-size:100%_100%]',
     ui.theme.cssClass,
     isResizingDrawer && 'cr-resizing-drawer cursor-col-resize select-none',
   ]}
 >
   <HudBar
-    onFolderMenuOpenChange={open => {
-      isFolderMenuOpen = open;
-    }}
+    onFolderMenuOpenChange={handleFolderMenuOpenChange}
+    {folderCloseSignal}
+    {isQuickJumpOpen}
+    onOpenQuickJump={openQuickJump}
   />
 
   <div class="relative flex-1 flex overflow-hidden min-h-0">
     <div bind:this={canvasWrapperEl} class="cr-canvas-wrapper relative flex-1 h-full overflow-hidden">
-      <CanvasTooltip />
+      <CanvasTooltip suppressed={isQuickJumpOpen || isFolderMenuOpen} />
       <CanvasControls />
     </div>
 
@@ -95,6 +102,8 @@
       }}
     />
   </div>
+
+  <QuickJumpPalette isOpen={isQuickJumpOpen} onClose={closeQuickJump} />
 </div>
 
 <style>

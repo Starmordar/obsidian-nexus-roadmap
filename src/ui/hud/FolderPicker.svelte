@@ -10,9 +10,10 @@
 
   interface Props {
     onOpenChange?: (isOpen: boolean) => void;
+    closeSignal?: number;
   }
 
-  let { onOpenChange }: Props = $props();
+  let { onOpenChange, closeSignal = 0 }: Props = $props();
 
   const { ui, actions } = getSkillTreeContext();
 
@@ -47,6 +48,12 @@
 
   $effect(() => {
     onOpenChange?.(isOpen);
+  });
+
+  $effect(() => {
+    if (closeSignal > 0) {
+      close();
+    }
   });
 
   $effect(() => {

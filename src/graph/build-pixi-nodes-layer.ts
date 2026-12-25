@@ -538,6 +538,7 @@ function buildTopicCollapseButton({
   btn.cursor = 'pointer';
   btn.hitArea = new Rectangle(-14, -13, rectW + 4, 26);
   btn.on('pointertap', (event: FederatedPointerEvent) => {
+    if (!extractCanvasMouseEvent(event)) return;
     event.stopPropagation();
     onToggleCollapse(topic.id);
   });
@@ -1376,19 +1377,28 @@ function bindInteractiveNode({
   container.hitArea = hitArea;
 
   container.on('pointertap', (event: FederatedPointerEvent) => {
+    if (!extractCanvasMouseEvent(event)) return;
     event.stopPropagation();
     handlers.onSelectNode({ type, id } as SelectedTarget);
   });
 
   container.on('pointerover', (event: FederatedPointerEvent) => {
+    const native = extractCanvasMouseEvent(event);
+    if (!native) return;
     hoverFrame.visible = true;
-    const native = extractMouseEvent(event);
-    if (native) handlers.onHoverNode(type, id, native);
+    handlers.onHoverNode(type, id, native);
   });
 
   container.on('pointermove', (event: FederatedPointerEvent) => {
-    const native = extractMouseEvent(event);
-    if (native) handlers.onMoveTooltip(native);
+    const native = extractCanvasMouseEvent(event);
+    if (!native) {
+      if (hoverFrame.visible) {
+        hoverFrame.visible = false;
+        handlers.onLeaveNode();
+      }
+      return;
+    }
+    handlers.onMoveTooltip(native);
   });
 
   container.on('pointerout', () => {
@@ -1397,13 +1407,20 @@ function bindInteractiveNode({
   });
 }
 
-function extractMouseEvent(event: FederatedPointerEvent): MouseEvent | null {
+function extractCanvasMouseEvent(event: FederatedPointerEvent): MouseEvent | null {
   const native = event.nativeEvent as MouseEvent | undefined;
-  if (native && typeof native.clientX === 'number' && typeof native.clientY === 'number') {
-    return native;
+  if (!native || typeof native.clientX !== 'number' || typeof native.clientY !== 'number') {
+    return null;
   }
 
-  return null;
+  // PixiJS v8 listens at window level, so overlays (search modal, header, menus)
+  // can still hit-test nodes underneath unless we verify the target is our canvas.
+  const target = native.target as { tagName?: string; classList?: DOMTokenList } | null;
+  if (target?.tagName !== 'CANVAS' || !target.classList?.contains('cr-skill-canvas')) {
+    return null;
+  }
+
+  return native;
 }
 
 function truncateQuestLabel(label: string): string {

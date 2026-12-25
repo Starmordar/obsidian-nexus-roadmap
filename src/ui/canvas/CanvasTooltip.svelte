@@ -13,6 +13,12 @@
 
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
+  interface Props {
+    suppressed?: boolean;
+  }
+
+  let { suppressed = false }: Props = $props();
+
   const { ui } = getSkillTreeContext();
 
   let centerStats = $derived(
@@ -39,7 +45,8 @@
   );
 
   let hasContent = $derived(
-    ui.tooltip.visible &&
+    !suppressed &&
+      ui.tooltip.visible &&
       ((ui.tooltip.type === 'center' && Boolean(centerStats)) ||
         (ui.tooltip.type === 'topic' && Boolean(topic)) ||
         (ui.tooltip.type === 'section' && Boolean(foundSection)) ||
