@@ -1,0 +1,193 @@
+<script lang="ts">
+  import { CAMERA_CONFIG } from '../../../config/layout-config.ts';
+  import { getTopicArtSvg } from '../../../config/topic-icons.ts';
+  import { getSectionStats, getTopicStats } from '../../../model/get-roadmap-stats.ts';
+  import type { RoadmapSection, RoadmapTopic } from '../../../model/roadmap-types.ts';
+
+  import DrawerCloseButton from '../../components/DrawerCloseButton.svelte';
+  import EmptyStateBox from '../../components/EmptyStateBox.svelte';
+  import MiniProgressBar from '../../components/MiniProgressBar.svelte';
+  import SvgArtwork from '../../components/SvgArtwork.svelte';
+  import { getSkillTreeContext } from '../../state/ui-context.ts';
+
+  interface Props {
+    topic: RoadmapTopic;
+  }
+
+  let { topic }: Props = $props();
+
+  const { ui, actions } = getSkillTreeContext();
+
+  let stats = $derived(getTopicStats(topic));
+  let statusTheme = $derived(
+    ui.theme.palette.getStatusTheme({
+      done: stats.totalDone,
+      total: stats.totalItems,
+      needsReview: stats.reviewCount > 0,
+      isTopicHub: true,
+    }),
+  );
+  let unlinkedReviews = $derived(topic.unlinkedReviewNotes ?? []);
+  let artSvg = $derived(
+    getTopicArtSvg(topic.folder ?? topic.label, ui.theme.shapes.buildFallbackBadgeSvg),
+  );
+  let sectionRows = $derived(
+    topic.sections.map(section => {
+      const secStats = getSectionStats(section);
+      const isReq = section.priority === 'required';
+      const secTheme = ui.theme.palette.getStatusTheme({
+        done: secStats.done,
+        total: secStats.total,
+        needsReview: section.needsReview,
+        isNice: !isReq,
+      });
+
+      return { section, secStats, isReq, secTheme };
+    }),
+  );
+
+  function handleOpenTopicRoadmap(event: MouseEvent) {
+    if (!topic.sourcePath) return;
+    actions.onOpenLink(topic.sourcePath, topic.sourcePath, event.metaKey || event.ctrlKey);
+  }
+
+  function handleOpenUnlinkedNote(event: MouseEvent, notePath: string) {
+    actions.onOpenLink(notePath, topic.sourcePath || notePath, event.metaKey || event.ctrlKey);
+  }
+
+  function handleJumpToSection(section: RoadmapSection) {
+    actions.onExpandTopic(topic.id);
+    actions.onSelectTarget({ type: 'section', id: section.id }, { resetTab: true });
+    actions.onFocusNode(section.x, section.y, CAMERA_CONFIG.sectionFocusScale);
+  }
+</script>
+
+<div class="cr-drawer-header">
+  <div class="flex items-center justify-between">
+    <button
+      class="cr-back-btn"
+      type="button"
+      onclick={() => actions.onSelectTarget({ type: 'center', id: 'center-2026' })}
+    >
+      ← CORE
+    </button>
+    <div class="flex items-center gap-2">
+      {#if topic.hasRoadmapFile && topic.sourcePath}
+        <button
+          class="cr-open-obsidian-btn"
+          type="button"
+          title="Open roadmap note in Obsidian"
+          onclick={handleOpenTopicRoadmap}
+        >
+          OPEN NOTE ↗
+        </button>
+      {/if}
+      <DrawerCloseButton onclick={actions.onCloseDrawer} />
+    </div>
+  </div>
+
+  <div class="flex items-center gap-4">
+    <div
+      class="w-[92px] h-[92px] shrink-0 border border-cr-border bg-cr-surface p-2 [clip-path:var(--cr-clip-icon-lg)]"
+      style="border-color: {statusTheme.border}; color: {statusTheme.art};"
+    >
+      <SvgArtwork innerSvg={artSvg} />
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="font-cr-mono text-[10px] tracking-[0.12em] text-cr-muted">{topic.serial}</div>
+      <h2 class="mt-0.5 mb-0 font-cr-display text-[21px] font-bold tracking-[0.05em] uppercase text-cr-text leading-[1.15]">
+        {topic.label}
+      </h2>
+      <div class="font-cr-mono text-xs mt-1" style="color: {statusTheme.art};">
+        {#if stats.totalItems === 0}
+          UNMAPPED STUB
+        {:else}
+          {stats.totalDone}/{stats.totalItems} ITEMS · {Math.round(stats.totalPct * 100)}%
+        {/if}
+      </div>
+      <MiniProgressBar
+        percent={stats.totalPct * 100}
+        color={statusTheme.bar}
+        spacingClass="mt-2"
+      />
+    </div>
+  </div>
+</div>
+
+<div class="cr-drawer-body">
+  {#if !topic.hasRoadmapFile || topic.sections.length === 0}
+    <EmptyStateBox title="UNMAPPED DOMAIN STUB">
+      <p class="text-xs text-cr-muted mt-1.5 mb-0 leading-[1.5]">
+        {#if topic.folder}
+          No <code>{ui.settings.roadmapFilename}</code> found in
+          <code>{topic.sourcePath || topic.folder}</code> yet.
+        {:else}
+          No roadmap file detected in this folder yet.
+        {/if}
+      </p>
+    </EmptyStateBox>
+  {:else}
+    {#if unlinkedReviews.length > 0}
+      <div class="flex flex-col gap-2">
+        <div class="font-cr-mono text-[11px] text-cr-yellow tracking-[0.12em] uppercase">
+          UNLINKED (RR) NOTES ({unlinkedReviews.length})
+        </div>
+        {#each unlinkedReviews as note (note.path)}
+          <button
+            class="cr-chamfer-card cr-card-btn flex! items-center justify-between gap-2"
+            type="button"
+            onclick={event => handleOpenUnlinkedNote(event, note.path)}
+          >
+            <span class="font-cr-mono text-xs font-semibold text-cr-yellow truncate">
+              📄 {note.name}
+            </span>
+            <span class="cr-badge-rev shrink-0">OPEN ↗</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
+    <div class="flex flex-col gap-2">
+      <div class="font-cr-mono text-[11px] text-cr-muted tracking-[0.12em] uppercase">
+        SECTIONS ({sectionRows.length})
+      </div>
+      {#each sectionRows as { section, secStats, isReq, secTheme } (section.id)}
+        <button
+          class="cr-chamfer-card cr-card-btn"
+          type="button"
+          onclick={() => handleJumpToSection(section)}
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-[13.5px] text-cr-text">{section.label}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              {#if section.needsReview}
+                <span class="cr-badge-rev">{ui.theme.labels.reviewTag}</span>
+              {/if}
+              <span
+                class={[
+                  'py-0.5 px-1.5 font-cr-mono text-[10px] border',
+                  isReq
+                    ? 'border-cr-border text-cr-accent'
+                    : 'border-cr-violet/50 text-cr-violet',
+                ]}
+              >
+                {isReq ? '#REQ' : `#${ui.theme.labels.optionalTag}`}
+              </span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between font-cr-mono text-[11px] text-cr-muted mt-1">
+            <span>{secStats.isEmpty ? 'UNMAPPED STUB' : `${secStats.done}/${secStats.total} CHECKED`}</span>
+            <span style="color: {secTheme.art};">
+              {secStats.isEmpty ? '--' : `${Math.round(secStats.pct * 100)}%`}
+            </span>
+          </div>
+          <MiniProgressBar
+            percent={secStats.pct * 100}
+            color={secTheme.bar}
+            spacingClass="mt-1"
+          />
+        </button>
+      {/each}
+    </div>
+  {/if}
+</div>

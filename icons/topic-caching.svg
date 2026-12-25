@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" style="color: #7dcfff;">
+  <!-- 7. Caching (Redis): High-voltage cyber-bolt supercharging a diamond memory core -->
+  <g fill="currentColor" stroke="currentColor" stroke-linecap="square">
+    <polygon points="50,12 84,36 50,60 16,36" fill="currentColor" fill-opacity="0.16" stroke-width="2.2"/>
+    <polyline points="16,52 50,76 84,52" fill="none" stroke-width="2.4"/>
+    <polyline points="16,66 50,90 84,66" fill="none" stroke-width="2.4"/>
+    <polygon points="56,14 38,44 50,44 42,72 66,36 53,36" fill="currentColor"/>
+  </g>
+</svg>

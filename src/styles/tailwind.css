@@ -1,0 +1,42 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source("../ui");
+
+@theme inline {
+  --font-cr-body: var(--cr-body);
+  --font-cr-display: var(--cr-display);
+  --font-cr-mono: var(--cr-mono);
+
+  --color-cr-canvas: var(--cr-bg-canvas);
+  --color-cr-hud: var(--cr-bg-hud);
+  --color-cr-drawer: var(--cr-bg-drawer);
+  --color-cr-surface: var(--cr-bg-surface);
+  --color-cr-surface-hover: var(--cr-bg-surface-hover);
+  --color-cr-surface-selected: var(--cr-bg-surface-selected);
+  --color-cr-deep: var(--cr-bg-deep);
+  --color-cr-menu: var(--cr-bg-menu);
+  --color-cr-tooltip: var(--cr-bg-tooltip);
+  --color-cr-disabled-card: var(--cr-bg-disabled-card);
+  --color-cr-empty-box: var(--cr-bg-empty-box);
+  --color-cr-vis-btn: var(--cr-bg-vis-btn);
+
+  --color-cr-border: var(--cr-border);
+  --color-cr-border-muted: var(--cr-border-muted);
+
+  --color-cr-text: var(--cr-text);
+  --color-cr-bright: var(--cr-text-bright);
+  --color-cr-secondary: var(--cr-text-secondary);
+  --color-cr-muted: var(--cr-text-muted);
+  --color-cr-dim: var(--cr-text-dim);
+
+  --color-cr-accent: var(--cr-accent);
+  --color-cr-accent-alt: var(--cr-accent-alt);
+  --color-cr-mint: var(--cr-mint);
+  --color-cr-violet: var(--cr-violet);
+  --color-cr-yellow: var(--cr-yellow);
+  --color-cr-yellow-ink: var(--cr-yellow-ink);
+  --color-cr-danger: var(--cr-danger);
+
+  --radius-cr-btn: var(--cr-radius-btn);
+  --radius-cr-card: var(--cr-radius-card);
+  --radius-cr-menu: var(--cr-radius-menu);
+}

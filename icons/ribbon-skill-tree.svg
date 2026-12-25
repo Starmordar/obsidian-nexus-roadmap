@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <line x1="39" y1="39" x2="24" y2="24" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>
+  <line x1="61" y1="39" x2="76" y2="24" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>
+  <line x1="39" y1="61" x2="24" y2="76" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>
+  <line x1="61" y1="61" x2="76" y2="76" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/>
+  <polygon points="50,29 71,50 50,71 29,50" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linejoin="miter"/>
+  <polygon points="50,42 58,50 50,58 42,50" fill="currentColor"/>
+  <circle cx="18" cy="18" r="8.5" fill="currentColor"/>
+  <circle cx="82" cy="18" r="7.5" fill="none" stroke="currentColor" stroke-width="6"/>
+  <circle cx="18" cy="82" r="7.5" fill="none" stroke="currentColor" stroke-width="6"/>
+  <circle cx="82" cy="82" r="8.5" fill="currentColor"/>
+</svg>

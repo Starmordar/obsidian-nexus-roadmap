@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" style="color: #7dcfff;">
+  <!-- 16. Serverless: Phantom kinetic lightning-lambda striking from orbital cloud -->
+  <g fill="currentColor" stroke="currentColor" stroke-linecap="square">
+    <polyline points="26,18 46,18 72,82 82,82" fill="none" stroke-width="4.5"/>
+    <polyline points="48,46 24,82" fill="none" stroke-width="4.5"/>
+    <polyline points="68,14 60,30 70,30 62,46" fill="none" stroke-width="2.4"/>
+    <circle cx="26" cy="18" r="4" fill="currentColor"/>
+  </g>
+</svg>

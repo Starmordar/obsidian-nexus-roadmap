@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" style="color: #7dcfff;">
+  <!-- 2. System design + distributed systems: 3 floating monoliths with consensus arcs -->
+  <g fill="currentColor" stroke="currentColor" stroke-linecap="square">
+    <polygon points="50,10 64,18 60,39 40,39 36,18" fill="currentColor" fill-opacity="0.22" stroke-width="2.3"/>
+    <polygon points="50,16 57,21 55,33 45,33 43,21" fill="currentColor" stroke="none"/>
+    <polygon points="14,58 32,52 38,76 24,87 12,76" fill="currentColor" fill-opacity="0.22" stroke-width="2.3"/>
+    <polygon points="19,63 29,60 32,73 23,79" fill="currentColor" stroke="none"/>
+    <polygon points="86,58 68,52 62,76 76,87 88,76" fill="currentColor" fill-opacity="0.22" stroke-width="2.3"/>
+    <polygon points="81,63 71,60 68,73 77,79" fill="currentColor" stroke="none"/>
+    <polyline points="42,38 30,46 36,50 26,56" fill="none" stroke-width="2.4"/>
+    <polyline points="58,38 70,46 64,50 74,56" fill="none" stroke-width="2.4"/>
+    <polyline points="36,72 46,66 54,75 64,70" fill="none" stroke-width="2.4"/>
+    <polygon points="50,48 56,55 50,62 44,55" fill="currentColor"/>
+  </g>
+</svg>

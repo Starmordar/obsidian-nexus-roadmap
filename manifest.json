@@ -1,0 +1,9 @@
+{
+  "id": "nexus-roadmap",
+  "name": "Nexus Roadmap",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Turn Markdown checklists and folders into a read-only, live-synced interactive radial roadmap.",
+  "author": "Roman Borovik",
+  "isDesktopOnly": true
+}

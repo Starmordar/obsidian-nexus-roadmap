@@ -1,0 +1,27 @@
+{
+  "name": "nexus-roadmap",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Turn Markdown checklists and folders into a read-only, live-synced interactive radial roadmap.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "node --env-file-if-exists=.env --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "builtin-modules": "^5.0.0",
+    "esbuild": "^0.25.0",
+    "esbuild-svelte": "^0.9.5",
+    "obsidian": "latest",
+    "postcss": "^8.5.35",
+    "svelte": "^5.63.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  }
+}

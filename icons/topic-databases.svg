@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" style="color: #7dcfff;">
+  <!-- Cyberpunk 2077 × Cowboy Bebop: Armored Durable Storage / Black-Box Database Core -->
+  <!-- Represents ACID Durability, WAL Commits & Crash-Proof Persistence -->
+  <!-- Uses currentColor so it dynamically inherits Tokyo Storm / Cyberpunk status colors -->
+
+  <!-- Matching Tactical HUD Corner Brackets -->
+  <g fill="none" stroke="currentColor" stroke-linecap="square" opacity="0.38">
+    <path d="M 10 20 L 10 10 L 20 10" stroke-width="1.6" />
+    <path d="M 80 10 L 90 10 L 90 20" stroke-width="1.6" />
+    <path d="M 10 80 L 10 90 L 20 90" stroke-width="1.6" />
+    <path d="M 80 90 L 90 90 L 90 80" stroke-width="1.6" />
+  </g>
+
+  <!-- Top Write-Commit / fsync Chevron Pointing Into the Core -->
+  <g fill="none" stroke="currentColor" stroke-linecap="square" opacity="0.8">
+    <polyline points="44,11 50,15.5 56,11" stroke-width="2" />
+    <line x1="34" y1="13" x2="39" y2="13" stroke-width="1.6" opacity="0.6" />
+    <line x1="61" y1="13" x2="66" y2="13" stroke-width="1.6" opacity="0.6" />
+  </g>
+
+  <!-- Heavy Industrial Shock-Cage Clamps (Left & Right Crash-Proof Armor) -->
+  <g fill="currentColor" stroke="none">
+    <!-- Left Shock-Clamp Frame -->
+    <polygon points="23.5,18 15.5,25 15.5,75 23.5,82 23.5,76.5 19.8,73 19.8,27 23.5,23.5" />
+    <rect x="13" y="40" width="6.5" height="20" />
+    <rect x="15" y="47.5" width="2.5" height="5" fill="#1a1b26" />
+
+    <!-- Right Shock-Clamp Frame -->
+    <polygon points="76.5,18 84.5,25 84.5,75 76.5,82 76.5,76.5 80.2,73 80.2,27 76.5,23.5" />
+    <rect x="80.5" y="40" width="6.5" height="20" />
+    <rect x="82.5" y="47.5" width="2.5" height="5" fill="#1a1b26" />
+  </g>
+
+  <!-- 3-Tier Armored Database Platter Monolith -->
+  <g fill="currentColor" stroke="currentColor" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Tier 1: Top Armored Platter Cap -->
+    <polygon points="30,19 70,19 74.5,23.5 74.5,35.5 25.5,35.5 25.5,23.5" fill="currentColor" stroke="none" />
+    <!-- Top Bevel Seam & Drive Status Slits -->
+    <line x1="29" y1="23.5" x2="71" y2="23.5" stroke="#1a1b26" stroke-width="1.8" />
+    <rect x="29.5" y="27.5" width="9" height="2.6" fill="#1a1b26" stroke="none" />
+    <rect x="61.5" y="27.5" width="9" height="2.6" fill="#1a1b26" stroke="none" />
+
+    <!-- Tier 2: Middle Core Platter -->
+    <rect x="25.5" y="39" width="49" height="18" fill="currentColor" stroke="none" />
+    <!-- Side Platter Vent Grooves -->
+    <rect x="28.5" y="43.5" width="4.5" height="2.2" fill="#1a1b26" stroke="none" />
+    <rect x="28.5" y="50.3" width="4.5" height="2.2" fill="#1a1b26" stroke="none" />
+    <rect x="67" y="43.5" width="4.5" height="2.2" fill="#1a1b26" stroke="none" />
+    <rect x="67" y="50.3" width="4.5" height="2.2" fill="#1a1b26" stroke="none" />
+
+    <!-- Tier 3: Bottom Persistent WAL / Ledger Platter -->
+    <polygon points="25.5,60.5 74.5,60.5 74.5,75.5 70,80.5 30,80.5 25.5,75.5" fill="currentColor" stroke="none" />
+    <!-- Committed WAL Block Strip -->
+    <rect x="30.5" y="67.5" width="39" height="6.2" fill="#1a1b26" stroke="none" />
+    <rect x="32.8" y="69.1" width="7.2" height="3" fill="currentColor" stroke="none" />
+    <rect x="42" y="69.1" width="7.2" height="3" fill="currentColor" stroke="none" />
+    <rect x="51.2" y="69.1" width="7.2" height="3" fill="currentColor" stroke="none" />
+    <rect x="60.4" y="69.1" width="6.8" height="3" fill="currentColor" stroke="none" />
+
+    <!-- Bottom Grounded Persistence / I/O Anchor Pins -->
+    <g fill="none" stroke="currentColor" stroke-width="2.4" opacity="0.8">
+      <line x1="36" y1="80.5" x2="36" y2="87.5" />
+      <line x1="50" y1="80.5" x2="50" y2="89.5" />
+      <line x1="64" y1="80.5" x2="64" y2="87.5" />
+    </g>
+  </g>
+
+  <!-- Central Spaceship-Bulkhead Vault Lock (Durability & Integrity Seal) -->
+  <g stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Negative-Space Separation Halo -->
+    <polygon points="43,31 57,31 67,41 67,55 57,65 43,65 33,55 33,41" fill="#1a1b26" stroke="none" />
+
+    <!-- Armored Octagonal Vault Collar -->
+    <polygon points="44.2,34 55.8,34 64,42.2 64,53.8 55.8,62 44.2,62 36,53.8 36,42.2" fill="currentColor" stroke="none" />
+
+    <!-- Recessed Wheel Cavity -->
+    <circle cx="50" cy="48" r="10.4" fill="#1a1b26" stroke="none" />
+
+    <!-- 4-Spoke Heavy Airlock / Vault Wheel -->
+    <circle cx="50" cy="48" r="7.2" fill="none" stroke="currentColor" stroke-width="2.1" />
+    <line x1="43.5" y1="41.5" x2="56.5" y2="54.5" stroke="currentColor" stroke-width="2.5" />
+    <line x1="56.5" y1="41.5" x2="43.5" y2="54.5" stroke="currentColor" stroke-width="2.5" />
+
+    <!-- Center Locking Spindle -->
+    <circle cx="50" cy="48" r="3.4" fill="currentColor" stroke="none" />
+    <circle cx="50" cy="48" r="1.4" fill="#1a1b26" stroke="none" />
+  </g>
+</svg>

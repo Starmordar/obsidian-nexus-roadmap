@@ -1,0 +1,15 @@
+<script lang="ts">
+  interface Props {
+    onclick: () => void;
+  }
+
+  let { onclick }: Props = $props();
+</script>
+
+<button
+  class="bg-transparent border-0 shadow-none h-auto text-cr-muted cursor-pointer py-1 px-1.5 text-sm hover:text-cr-text"
+  type="button"
+  {onclick}
+>
+  ✕
+</button>
