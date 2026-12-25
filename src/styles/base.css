@@ -35,7 +35,8 @@
   --cr-bg-deep: #16161e;
   --cr-bg-menu: rgba(22, 23, 34, 0.98);
   --cr-bg-tooltip: rgba(26, 27, 38, 0.96);
-  --cr-bg-trigger: linear-gradient(135deg, rgba(36, 40, 59, 0.96) 0%, rgba(26, 27, 38, 0.98) 100%);
+  --cr-bg-trigger: linear-gradient(135deg, #24283b 0%, #1a1b26 100%);
+  --cr-bg-trigger-hover: linear-gradient(135deg, #2e344d 0%, #222638 100%);
   --cr-bg-disabled-card: rgba(26, 27, 38, 0.72);
   --cr-bg-empty-box: rgba(22, 22, 30, 0.6);
   --cr-bg-vis-btn: rgba(22, 22, 30, 0.35);
@@ -68,9 +69,24 @@
 
   /* Theme Geometry (override to `none` + border-radius for non-chamfered themes) */
   --cr-clip-btn: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  --cr-clip-btn-inner: polygon(
+    0 0,
+    calc(100% - (7px - var(--cr-stroke, 1px) * 0.5858)) 0,
+    100% calc(7px - var(--cr-stroke, 1px) * 0.5858),
+    100% 100%,
+    calc(7px - var(--cr-stroke, 1px) * 0.5858) 100%,
+    0 calc(100% - (7px - var(--cr-stroke, 1px) * 0.5858))
+  );
   --cr-clip-card: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
   --cr-clip-tooltip: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
   --cr-clip-trigger: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  --cr-clip-trigger-inner: polygon(
+    0 0,
+    calc(100% - (9px - var(--cr-stroke, 1px) * 0.5858)) 0,
+    100% calc(9px - var(--cr-stroke, 1px) * 0.5858),
+    100% 100%,
+    0 100%
+  );
   --cr-clip-menu: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
   --cr-clip-icon-lg: polygon(0 0, 86% 0, 100% 14%, 100% 100%, 14% 100%, 0 86%);
   --cr-radius-btn: 0;
@@ -126,6 +142,122 @@
 
 .cyber-roadmap-view .cr-orbit-dot {
   animation: crOrbitDotPulse 2.8s ease-in-out infinite;
+}
+
+/* ========================================================================= */
+/* HUD CONTAINER & CHAMFERED BUTTON PRIMITIVES                               */
+/* Two-layer clip-path keeps 45° diagonal borders continuous & glow unclipped */
+/* ========================================================================= */
+.cyber-roadmap-view .cr-hud-host {
+  container: hud / inline-size;
+}
+
+.cyber-roadmap-view .cr-chamfer-wrap {
+  display: inline-flex;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  transition: filter 0.15s ease;
+}
+
+.cyber-roadmap-view .cr-chamfer-wrap:has(:focus-visible) {
+  filter: drop-shadow(0 0 7px rgba(var(--cr-accent-rgb), 0.5));
+}
+
+.cyber-roadmap-view .cr-chamfer-btn,
+.cyber-roadmap-view .cr-chamfer-btn:hover,
+.cyber-roadmap-view .cr-chamfer-btn:active,
+.cyber-roadmap-view .cr-chamfer-trigger,
+.cyber-roadmap-view .cr-chamfer-trigger:hover,
+.cyber-roadmap-view .cr-chamfer-trigger:active {
+  border: none;
+  box-shadow: none;
+  outline: none;
+  border-radius: var(--cr-radius-btn);
+  background: var(--cr-chamfer-border);
+}
+
+.cyber-roadmap-view .cr-chamfer-btn,
+.cyber-roadmap-view .cr-chamfer-trigger {
+  --cr-stroke: 1px;
+  --cr-chamfer-border: var(--cr-border);
+  --cr-chamfer-bg: var(--cr-bg-surface);
+  position: relative;
+  isolation: isolate;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.cyber-roadmap-view .cr-chamfer-btn {
+  clip-path: var(--cr-clip-btn);
+}
+
+.cyber-roadmap-view .cr-chamfer-trigger {
+  --cr-chamfer-border: rgba(var(--cr-accent-rgb), 0.55);
+  --cr-chamfer-bg: var(--cr-bg-trigger);
+  min-width: 148px;
+  max-width: 240px;
+  clip-path: var(--cr-clip-trigger);
+}
+
+@container hud (max-width: 859px) {
+  .cyber-roadmap-view .cr-chamfer-trigger {
+    min-width: 108px;
+    max-width: 190px;
+  }
+}
+
+@container hud (max-width: 639px) {
+  .cyber-roadmap-view .cr-chamfer-trigger {
+    min-width: 72px;
+    max-width: 100%;
+  }
+}
+
+.cyber-roadmap-view .cr-chamfer-trigger:hover {
+  --cr-chamfer-border: var(--cr-accent);
+  --cr-chamfer-bg: var(--cr-bg-trigger-hover);
+  color: var(--cr-text-bright);
+}
+
+.cyber-roadmap-view .cr-chamfer-trigger.is-open {
+  --cr-stroke: 1.5px;
+  --cr-chamfer-border: var(--cr-accent);
+  --cr-chamfer-bg: var(--cr-bg-trigger-hover);
+  color: var(--cr-text-bright);
+}
+
+.cyber-roadmap-view .cr-chamfer-wrap:has(.cr-chamfer-trigger:hover) {
+  filter: drop-shadow(0 0 8px rgba(var(--cr-accent-rgb), 0.18));
+}
+
+.cyber-roadmap-view .cr-chamfer-wrap:has(.cr-chamfer-trigger.is-open) {
+  filter: drop-shadow(0 0 10px rgba(var(--cr-accent-rgb), 0.3));
+}
+
+.cyber-roadmap-view .cr-chamfer-btn::before,
+.cyber-roadmap-view .cr-chamfer-trigger::before {
+  content: "";
+  position: absolute;
+  inset: var(--cr-stroke, 1px);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: max(0px, calc(var(--cr-radius-btn) - var(--cr-stroke, 1px)));
+  background: var(--cr-chamfer-bg);
+  transition: background 0.15s ease;
+}
+
+.cyber-roadmap-view .cr-chamfer-btn::before {
+  clip-path: var(--cr-clip-btn-inner);
+}
+
+.cyber-roadmap-view .cr-chamfer-trigger::before {
+  clip-path: var(--cr-clip-trigger-inner);
+}
+
+.cyber-roadmap-view button.cr-chamfer-btn:focus-visible,
+.cyber-roadmap-view button.cr-chamfer-trigger:focus-visible {
+  --cr-stroke: 2px;
+  --cr-chamfer-border: var(--cr-accent);
 }
 
 /* ========================================================================= */

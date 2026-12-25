@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
+  import { normalizeBasePathKey } from '../model/topic-visibility.ts';
+
   import CanvasControls from './canvas/CanvasControls.svelte';
+  import CanvasEmptyState from './canvas/CanvasEmptyState.svelte';
   import CanvasTooltip from './canvas/CanvasTooltip.svelte';
   import HudBar from './hud/HudBar.svelte';
   import QuickJumpPalette from './hud/QuickJumpPalette.svelte';
@@ -31,15 +34,32 @@
   let isResizingDrawer = $state(false);
   let isFolderMenuOpen = $state(false);
   let isQuickJumpOpen = $state(false);
+  let folderOpenSignal = $state(0);
   let folderCloseSignal = $state(0);
 
+  let hasActiveRoadmap = $derived(
+    normalizeBasePathKey(ui.settings.roadmapBasePath).length > 0,
+  );
+  let isGraphEmpty = $derived(
+    !hasActiveRoadmap ||
+      (ui.data.topics.length === 0 &&
+        ui.data.hiddenTopics.length === 0 &&
+        ui.data.sideQuests.length === 0),
+  );
+
   function openQuickJump() {
+    if (!hasActiveRoadmap) return;
     if (isFolderMenuOpen) folderCloseSignal += 1;
     isQuickJumpOpen = true;
   }
 
   function closeQuickJump() {
     isQuickJumpOpen = false;
+  }
+
+  function openFolderMenu() {
+    if (isQuickJumpOpen) isQuickJumpOpen = false;
+    folderOpenSignal += 1;
   }
 
   function handleFolderMenuOpenChange(open: boolean) {
@@ -83,27 +103,41 @@
   ]}
 >
   <HudBar
+    {hasActiveRoadmap}
     onFolderMenuOpenChange={handleFolderMenuOpenChange}
+    {folderOpenSignal}
     {folderCloseSignal}
     {isQuickJumpOpen}
     onOpenQuickJump={openQuickJump}
   />
 
   <div class="relative flex-1 flex overflow-hidden min-h-0">
-    <div bind:this={canvasWrapperEl} class="cr-canvas-wrapper relative flex-1 h-full overflow-hidden">
-      <CanvasTooltip suppressed={isQuickJumpOpen || isFolderMenuOpen} />
-      <CanvasControls />
+    <div
+      bind:this={canvasWrapperEl}
+      class={[
+        'cr-canvas-wrapper relative flex-1 h-full overflow-hidden',
+        isGraphEmpty && 'cr-canvas-empty',
+      ]}
+    >
+      {#if isGraphEmpty}
+        <CanvasEmptyState onOpenFolderPicker={openFolderMenu} />
+      {:else}
+        <CanvasTooltip suppressed={isQuickJumpOpen || isFolderMenuOpen} />
+        <CanvasControls />
+      {/if}
     </div>
 
-    <InspectorDrawer
-      {rootEl}
-      onResizingChange={resizing => {
-        isResizingDrawer = resizing;
-      }}
-    />
+    {#if hasActiveRoadmap}
+      <InspectorDrawer
+        {rootEl}
+        onResizingChange={resizing => {
+          isResizingDrawer = resizing;
+        }}
+      />
+    {/if}
   </div>
 
-  <QuickJumpPalette isOpen={isQuickJumpOpen} onClose={closeQuickJump} />
+  <QuickJumpPalette isOpen={isQuickJumpOpen && hasActiveRoadmap} onClose={closeQuickJump} />
 </div>
 
 <style>
@@ -123,6 +157,11 @@
 
   .cr-canvas-wrapper::after {
     background-image: var(--cr-bg-canvas-scanlines, none);
+  }
+
+  .cr-canvas-empty :global(.cr-skill-canvas) {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .cr-resizing-drawer :global(*) {

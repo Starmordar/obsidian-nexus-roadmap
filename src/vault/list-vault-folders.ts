@@ -36,10 +36,10 @@ function listVaultFolderOptions({
   const seenPaths = new Set<string>();
 
   for (const file of app.vault.getAllLoadedFiles()) {
-    if (!(file instanceof TFolder)) continue;
+    if (!(file instanceof TFolder) || file.isRoot()) continue;
 
-    const path = file.isRoot() ? '' : normalizeBasePathKey(file.path);
-    if (seenPaths.has(path)) continue;
+    const path = normalizeBasePathKey(file.path);
+    if (!path || seenPaths.has(path)) continue;
     if (path !== activeKey && hasDotPathSegment(path)) continue;
 
     const inspection = inspectFolderStructure({
@@ -48,7 +48,7 @@ function listVaultFolderOptions({
       roadmapFilename: filename,
       sideQuestsKey,
     });
-    const isActive = path === activeKey;
+    const isActive = activeKey.length > 0 && path === activeKey;
     const hasExpectedStructure = inspection.roadmapCount > 0 || inspection.hasSideQuests;
 
     if (!isActive && !hasExpectedStructure) continue;
@@ -62,8 +62,8 @@ function listVaultFolderOptions({
     });
   }
 
-  // Ensure the configured base path remains visible even if not yet created in the vault
-  if (!seenPaths.has(activeKey)) {
+  // Ensure a configured non-empty base path remains visible even if not yet created in the vault
+  if (activeKey && !seenPaths.has(activeKey)) {
     options.push({
       path: activeKey,
       name: getGraphDisplayName(activeKey),

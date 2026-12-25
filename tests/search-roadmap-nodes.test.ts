@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { splitHighlightedText } from '../src/format/highlight-search-text.ts';
 import type { VaultRoadmapData } from '../src/model/roadmap-types.ts';
 import {
   createRoadmapSearchIndex,
@@ -193,5 +194,115 @@ describe('search-roadmap-nodes', () => {
     assert.equal(results.length, 1);
     assert.equal(results[0]?.entry.kind, 'quest');
     assert.equal(results[0]?.entry.id, 'sq-deadlock');
+  });
+
+  it('ranks exact domain matches first and avoids noisy fuzzy matches on short queries', () => {
+    const fixture = buildFixtureData();
+    fixture.topics.push({
+      id: 'topic-aws',
+      label: 'AWS',
+      shortLabel: 'AWS',
+      serial: 'AW_04',
+      folder: 'AWS',
+      sourcePath: 'AWS/- Roadmap.md',
+      hasRoadmapFile: true,
+      sections: [
+        {
+          id: 'topic-aws__0_fargate',
+          topicId: 'topic-aws',
+          label: '1. AWS Fargate',
+          rawHeading: '1. AWS Fargate',
+          priority: 'required',
+          sourcePath: 'AWS/- Roadmap.md',
+          items: [],
+          linkedNotes: [],
+          needsReview: false,
+          x: 0,
+          y: 0,
+        },
+        {
+          id: 'topic-aws__1_ecs',
+          topicId: 'topic-aws',
+          label: '3. Amazon ECS',
+          rawHeading: '3. Amazon ECS',
+          priority: 'required',
+          sourcePath: 'AWS/- Roadmap.md',
+          items: [],
+          linkedNotes: [
+            {
+              notePath: 'AWS/Task Definitions, Sidecars, Lifecycle.md',
+              noteName: 'Task Definitions, Sidecars, Lifecycle',
+              needsReview: false,
+              references: [],
+            },
+          ],
+          needsReview: false,
+          x: 0,
+          y: 0,
+        },
+      ],
+      angle: 3,
+      x: 0,
+      y: 0,
+    });
+    fixture.topics[0].sections.push({
+      id: 'topic-db__1_hash',
+      topicId: 'topic-db',
+      label: '11. Storage, Bloat & Hash Indexes',
+      rawHeading: '11. Storage, Bloat & Hash Indexes',
+      priority: 'required',
+      sourcePath: 'Databases/- Roadmap.md',
+      items: [],
+      linkedNotes: [],
+      needsReview: false,
+      x: 0,
+      y: 0,
+    });
+
+    const index = createRoadmapSearchIndex(fixture);
+    const results = searchRoadmapNodes(index, { query: 'aws' });
+
+    assert.deepEqual(
+      results.map(r => r.entry.id),
+      ['topic-aws', 'topic-aws__0_fargate', 'topic-aws__1_ecs'],
+    );
+    // Parent-matched section should not surface an unrelated note hint
+    assert.equal(results[2]?.matchHint, null);
+  });
+
+  it('supports category and review filters with and without a query', () => {
+    const index = createRoadmapSearchIndex(buildFixtureData());
+
+    const reviewOnly = searchRoadmapNodes(index, { query: '', filter: 'review' });
+    assert.deepEqual(
+      reviewOnly.map(r => r.entry.id),
+      ['topic-api', 'topic-api__0_rate'],
+    );
+
+    const questsOnly = searchRoadmapNodes(index, { query: '', filter: 'quest' });
+    assert.deepEqual(
+      questsOnly.map(r => r.entry.id),
+      ['sq-deadlock'],
+    );
+
+    const sectionsQuery = searchRoadmapNodes(index, { query: 'rate', filter: 'section' });
+    assert.deepEqual(
+      sectionsQuery.map(r => r.entry.id),
+      ['topic-api__0_rate'],
+    );
+  });
+});
+
+describe('splitHighlightedText', () => {
+  it('highlights case-insensitive multi-token matches cleanly', () => {
+    assert.deepEqual(splitHighlightedText('1. AWS Fargate & SQS', 'aws sqs'), [
+      { text: '1. ', isMatch: false },
+      { text: 'AWS', isMatch: true },
+      { text: ' Fargate & ', isMatch: false },
+      { text: 'SQS', isMatch: true },
+    ]);
+    assert.deepEqual(splitHighlightedText('Databases', '   '), [
+      { text: 'Databases', isMatch: false },
+    ]);
   });
 });

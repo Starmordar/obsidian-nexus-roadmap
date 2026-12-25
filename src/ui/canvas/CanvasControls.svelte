@@ -39,15 +39,3 @@
     {ui.allCollapsed ? 'EXPAND ALL' : 'COLLAPSE ALL'}
   </button>
 </div>
-
-<button
-  class={[
-    chamferBtnClass,
-    'absolute top-4 right-4 z-20 px-3.5 py-2 font-cr-display text-xs font-bold tracking-[0.06em] uppercase text-cr-accent hover:text-cr-text',
-    ui.isDrawerOpen && 'hidden!',
-  ]}
-  type="button"
-  onclick={actions.onOpenDrawer}
->
-  OPEN INSPECTOR
-</button>

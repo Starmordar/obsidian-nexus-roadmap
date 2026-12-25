@@ -6,6 +6,7 @@ import type {
   RoadmapPluginSettings,
   SideQuest,
 } from '../model/roadmap-types.ts';
+import { normalizeBasePathKey } from '../model/topic-visibility.ts';
 import {
   computeQuestLifecycle,
   parseSideQuestChecklistMarkdown,
@@ -27,9 +28,9 @@ async function loadSideQuestsFromVault(
   app: App,
   settings: RoadmapPluginSettings,
 ): Promise<SideQuest[]> {
-  const basePath = settings.roadmapBasePath.trim();
+  const basePath = normalizeBasePathKey(settings.roadmapBasePath);
   const sideQuestsFolderName = settings.sideQuestsFolder.trim();
-  if (!sideQuestsFolderName) return [];
+  if (!basePath || !sideQuestsFolderName) return [];
 
   const sideQuestsRootPath = joinVaultPath(basePath, sideQuestsFolderName);
   const rootAbstract = app.vault.getAbstractFileByPath(sideQuestsRootPath);

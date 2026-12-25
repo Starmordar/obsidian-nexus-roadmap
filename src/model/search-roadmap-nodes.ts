@@ -1,40 +1,22 @@
 import Fuse from 'fuse.js';
-import type { FuseResult, FuseResultMatch, IFuseOptions } from 'fuse.js';
+import type { FuseResultMatch, IFuseOptions } from 'fuse.js';
 
-import { getSectionStats, getTopicStats } from './get-roadmap-stats.ts';
+import {
+  buildDefaultEntries,
+  buildSearchEntries,
+  compareEntriesByLabel,
+} from './build-roadmap-search-entries.ts';
 import type {
-  LinkedNoteGroup,
-  ParsedBullet,
-  RoadmapSection,
-  RoadmapTopic,
-  SectionPriority,
-  SideQuest,
-  VaultRoadmapData,
-} from './roadmap-types.ts';
+  RoadmapSearchEntry,
+  SearchNodeKind,
+} from './build-roadmap-search-entries.ts';
+import type { VaultRoadmapData } from './roadmap-types.ts';
 
-type SearchNodeKind = 'topic' | 'section' | 'quest';
+type SearchFilterKind = 'all' | SearchNodeKind | 'review';
 
 interface SearchMatchHint {
   kind: 'item' | 'note';
   text: string;
-}
-
-interface RoadmapSearchEntry {
-  id: string;
-  kind: SearchNodeKind;
-  label: string;
-  parentLabel: string;
-  topicId?: string;
-  serial: string;
-  itemTexts: string[];
-  noteNames: string[];
-  needsReview: boolean;
-  priority: SectionPriority | null;
-  done: number;
-  total: number;
-  isStub: boolean;
-  isCompletedQuest: boolean;
-  progressText: string;
 }
 
 interface RoadmapSearchResult {
@@ -50,10 +32,27 @@ interface RoadmapSearchIndex {
 
 interface SearchRoadmapOptions {
   query: string;
+  filter?: SearchFilterKind;
   limit?: number;
 }
 
+interface RankedCandidate {
+  entry: RoadmapSearchEntry;
+  matchHint: SearchMatchHint | null;
+  tier: number;
+  score: number;
+}
+
 const DEFAULT_SEARCH_LIMIT = 24;
+const SHORT_TOKEN_MAX_LENGTH = 3;
+const LEADING_INDEX_RE = /^\d+\.\s*/;
+const WORD_CHAR_RE = /[a-z0-9]/i;
+
+const KIND_PRIORITY: Record<SearchNodeKind, number> = {
+  topic: 0,
+  quest: 1,
+  section: 2,
+};
 
 const FUSE_SEARCH_OPTIONS: IFuseOptions<RoadmapSearchEntry> = {
   includeMatches: true,
@@ -61,8 +60,8 @@ const FUSE_SEARCH_OPTIONS: IFuseOptions<RoadmapSearchEntry> = {
   ignoreLocation: true,
   useTokenSearch: true,
   tokenMatch: 'all',
-  threshold: 0.36,
-  minMatchCharLength: 1,
+  threshold: 0.22,
+  minMatchCharLength: 2,
   keys: [
     { name: 'label', weight: 3.0 },
     { name: 'parentLabel', weight: 1.5 },
@@ -73,8 +72,8 @@ const FUSE_SEARCH_OPTIONS: IFuseOptions<RoadmapSearchEntry> = {
 };
 
 /**
- * Builds a reusable Fuse.js fuzzy-search index over visible domains, sections,
- * side quests, checklist item titles, and linked note metadata already in memory.
+ * Builds a reusable search index over visible domains, sections, side quests,
+ * checklist item titles, and linked note metadata already in memory.
  */
 function createRoadmapSearchIndex(data: VaultRoadmapData): RoadmapSearchIndex {
   const entries = buildSearchEntries(data);
@@ -84,196 +83,233 @@ function createRoadmapSearchIndex(data: VaultRoadmapData): RoadmapSearchIndex {
   return { entries, defaultEntries, fuse };
 }
 
+/**
+ * Searches roadmap nodes using exact substring matching for short queries (all tokens <= 3 chars)
+ * to avoid noisy fuzzy false positives, and tightened Fuse.js fuzzy search for longer queries,
+ * then re-ranks exact/prefix title matches first.
+ */
 function searchRoadmapNodes(
   index: RoadmapSearchIndex,
-  { query, limit = DEFAULT_SEARCH_LIMIT }: SearchRoadmapOptions,
+  { query, filter = 'all', limit = DEFAULT_SEARCH_LIMIT }: SearchRoadmapOptions,
 ): RoadmapSearchResult[] {
   const trimmed = query.trim();
   if (!trimmed) {
-    return index.defaultEntries.slice(0, limit).map(entry => ({
-      entry,
-      matchHint: null,
-    }));
+    return listDefaultResults(index, filter, limit);
   }
 
-  return index.fuse
-    .search(trimmed, { limit })
-    .map(result => toSearchResult(result));
+  const queryLower = trimmed.toLowerCase();
+  const tokens = queryLower.split(/\s+/).filter(Boolean);
+  const useStrictSubstring = tokens.every(token => token.length <= SHORT_TOKEN_MAX_LENGTH);
+
+  const candidates = useStrictSubstring
+    ? searchBySubstring(index.entries, queryLower, tokens, filter)
+    : searchByFuse(index.fuse, trimmed, queryLower, tokens, filter);
+
+  return candidates
+    .toSorted(compareRankedCandidates)
+    .slice(0, limit)
+    .map(({ entry, matchHint }) => ({ entry, matchHint }));
 }
 
-function buildSearchEntries(data: VaultRoadmapData): RoadmapSearchEntry[] {
-  const entries: RoadmapSearchEntry[] = [];
+function listDefaultResults(
+  index: RoadmapSearchIndex,
+  filter: SearchFilterKind,
+  limit: number,
+): RoadmapSearchResult[] {
+  const source =
+    filter === 'all'
+      ? index.defaultEntries
+      : index.entries.filter(entry => matchesFilter(entry, filter));
 
-  for (const topic of data.topics) {
-    entries.push(buildTopicEntry(topic));
+  return source.slice(0, limit).map(entry => ({
+    entry,
+    matchHint: null,
+  }));
+}
 
-    for (const section of topic.sections) {
-      entries.push(buildSectionEntry(topic, section));
-    }
+function searchBySubstring(
+  entries: RoadmapSearchEntry[],
+  queryLower: string,
+  tokens: string[],
+  filter: SearchFilterKind,
+): RankedCandidate[] {
+  const candidates: RankedCandidate[] = [];
+
+  for (const entry of entries) {
+    if (!matchesFilter(entry, filter)) continue;
+    if (!entryMatchesAllTokens(entry, tokens)) continue;
+
+    const matchHint = findSubstringMatchHint(entry, tokens);
+    const tier = computeMatchTier({ entry, queryLower, tokens, matchHint, hasLabelMatch: false });
+    candidates.push({ entry, matchHint, tier, score: 0 });
   }
 
-  for (const quest of data.sideQuests) {
-    entries.push(buildQuestEntry(quest));
+  return candidates;
+}
+
+function searchByFuse(
+  fuse: Fuse<RoadmapSearchEntry>,
+  query: string,
+  queryLower: string,
+  tokens: string[],
+  filter: SearchFilterKind,
+): RankedCandidate[] {
+  const candidates: RankedCandidate[] = [];
+
+  for (const result of fuse.search(query)) {
+    const entry = result.item;
+    if (!matchesFilter(entry, filter)) continue;
+
+    const hasLabelMatch = Boolean(result.matches?.some(match => match.key === 'label'));
+    const matchHint = extractFuseMatchHint(entry, result.matches, tokens);
+    const tier = computeMatchTier({ entry, queryLower, tokens, matchHint, hasLabelMatch });
+    candidates.push({ entry, matchHint, tier, score: result.score ?? 1 });
   }
 
-  return entries;
+  return candidates;
 }
 
-function buildDefaultEntries(entries: RoadmapSearchEntry[]): RoadmapSearchEntry[] {
-  const topics = entries
-    .filter(entry => entry.kind === 'topic')
-    .toSorted(compareEntriesByLabel);
-  const quests = entries
-    .filter(entry => entry.kind === 'quest')
-    .toSorted(compareEntriesByLabel);
+function matchesFilter(entry: RoadmapSearchEntry, filter: SearchFilterKind): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'review') return entry.needsReview;
 
-  return [...topics, ...quests];
+  return entry.kind === filter;
 }
 
-function buildTopicEntry(topic: RoadmapTopic): RoadmapSearchEntry {
-  const stats = getTopicStats(topic);
-  const isStub = !topic.hasRoadmapFile || stats.totalItems === 0;
-  const noteNames = (topic.unlinkedReviewNotes ?? []).map(note => note.name);
+function entryMatchesAllTokens(entry: RoadmapSearchEntry, tokens: string[]): boolean {
+  const labelLower = entry.label.toLowerCase();
+  const parentLower = entry.parentLabel.toLowerCase();
+  const serialLower = entry.serial.toLowerCase();
 
-  return {
-    id: topic.id,
-    kind: 'topic',
-    label: topic.label,
-    parentLabel: '',
-    serial: topic.serial,
-    itemTexts: [],
-    noteNames,
-    needsReview: stats.reviewCount > 0,
-    priority: null,
-    done: stats.totalDone,
-    total: stats.totalItems,
-    isStub,
-    isCompletedQuest: false,
-    progressText: isStub ? 'STUB' : `${stats.totalDone}/${stats.totalItems}`,
-  };
+  return tokens.every(
+    token =>
+      labelLower.includes(token) ||
+      parentLower.includes(token) ||
+      serialLower.includes(token) ||
+      entry.noteNames.some(note => note.toLowerCase().includes(token)) ||
+      entry.itemTexts.some(item => item.toLowerCase().includes(token)),
+  );
 }
 
-function buildSectionEntry(
-  topic: RoadmapTopic,
-  section: RoadmapSection,
-): RoadmapSearchEntry {
-  const stats = getSectionStats(section);
-
-  return {
-    id: section.id,
-    kind: 'section',
-    label: section.label,
-    parentLabel: topic.label,
-    topicId: topic.id,
-    serial: topic.serial,
-    itemTexts: collectItemTexts(section.items),
-    noteNames: collectNoteSearchTerms(section.linkedNotes),
-    needsReview: section.needsReview,
-    priority: section.priority,
-    done: stats.done,
-    total: stats.total,
-    isStub: stats.isEmpty,
-    isCompletedQuest: false,
-    progressText: stats.isEmpty ? 'STUB' : `${stats.done}/${stats.total}`,
-  };
-}
-
-function buildQuestEntry(quest: SideQuest): RoadmapSearchEntry {
-  const isCompleted = quest.lifecycle === 'completed';
-  const progressText = isCompleted
-    ? 'DONE'
-    : quest.hasChecklist
-      ? `${quest.done}/${quest.total}`
-      : `${quest.linkedNotes.length} NOTES`;
-
-  return {
-    id: quest.id,
-    kind: 'quest',
-    label: quest.label,
-    parentLabel: 'Side Quests',
-    serial: quest.serial,
-    itemTexts: collectItemTexts(quest.items),
-    noteNames: collectNoteSearchTerms(quest.linkedNotes),
-    needsReview: quest.needsReview,
-    priority: null,
-    done: quest.done,
-    total: quest.total,
-    isStub: !quest.hasChecklist && quest.linkedNotes.length === 0,
-    isCompletedQuest: isCompleted,
-    progressText,
-  };
-}
-
-function collectItemTexts(items: ParsedBullet[]): string[] {
-  const seen = new Set<string>();
-  const texts: string[] = [];
-
-  for (const item of items) {
-    const text = [item.partTag, item.title].filter(Boolean).join(' ').trim();
-    if (!text || seen.has(text)) continue;
-
-    seen.add(text);
-    texts.push(text);
-  }
-
-  return texts;
-}
-
-function collectNoteSearchTerms(linkedNotes: LinkedNoteGroup[]): string[] {
-  const seen = new Set<string>();
-  const terms: string[] = [];
-
-  function addTerm(raw: string | undefined) {
-    const trimmed = raw?.trim();
-    if (!trimmed || seen.has(trimmed)) return;
-    seen.add(trimmed);
-    terms.push(trimmed);
-  }
-
-  for (const note of linkedNotes) {
-    addTerm(note.noteName);
-    for (const ref of note.references) {
-      addTerm(ref.alias);
-      addTerm(ref.heading);
-    }
-  }
-
-  return terms;
-}
-
-function toSearchResult(result: FuseResult<RoadmapSearchEntry>): RoadmapSearchResult {
-  return {
-    entry: result.item,
-    matchHint: extractMatchHint(result.matches),
-  };
-}
-
-function extractMatchHint(
-  matches: ReadonlyArray<FuseResultMatch> | undefined,
+function findSubstringMatchHint(
+  entry: RoadmapSearchEntry,
+  tokens: string[],
 ): SearchMatchHint | null {
-  if (!matches || matches.length === 0) return null;
+  const labelLower = entry.label.toLowerCase();
+  if (tokens.every(token => labelLower.includes(token))) return null;
 
-  const hasTitleMatch = matches.some(match => match.key === 'label');
-  if (hasTitleMatch) return null;
+  const matchedNote = entry.noteNames.find(note => {
+    const lower = note.toLowerCase();
+    return tokens.some(token => lower.includes(token));
+  });
+  if (matchedNote) return { kind: 'note', text: matchedNote };
 
-  const noteMatch = matches.find(match => match.key === 'noteNames' && match.value);
-  if (noteMatch?.value) {
-    return { kind: 'note', text: noteMatch.value };
-  }
-
-  const itemMatch = matches.find(match => match.key === 'itemTexts' && match.value);
-  if (itemMatch?.value) {
-    return { kind: 'item', text: itemMatch.value };
-  }
+  const matchedItem = entry.itemTexts.find(item => {
+    const lower = item.toLowerCase();
+    return tokens.some(token => lower.includes(token));
+  });
+  if (matchedItem) return { kind: 'item', text: matchedItem };
 
   return null;
 }
 
-function compareEntriesByLabel(a: RoadmapSearchEntry, b: RoadmapSearchEntry): number {
-  return a.label.localeCompare(b.label, undefined, {
-    numeric: true,
-    sensitivity: 'base',
+function extractFuseMatchHint(
+  entry: RoadmapSearchEntry,
+  matches: ReadonlyArray<FuseResultMatch> | undefined,
+  tokens: string[],
+): SearchMatchHint | null {
+  if (!matches || matches.length === 0) return null;
+  if (matches.some(match => match.key === 'label')) return null;
+
+  const parentLower = entry.parentLabel.toLowerCase();
+  const parentCoversAllTokens = tokens.every(token => parentLower.includes(token));
+
+  const noteMatch = pickBestHintMatch(matches, 'noteNames', tokens, parentCoversAllTokens);
+  if (noteMatch) return { kind: 'note', text: noteMatch };
+
+  const itemMatch = pickBestHintMatch(matches, 'itemTexts', tokens, parentCoversAllTokens);
+  if (itemMatch) return { kind: 'item', text: itemMatch };
+
+  return null;
+}
+
+function pickBestHintMatch(
+  matches: ReadonlyArray<FuseResultMatch>,
+  key: 'noteNames' | 'itemTexts',
+  tokens: string[],
+  requireSubstring: boolean,
+): string | null {
+  const matchingValues = matches
+    .filter(
+      (match): match is FuseResultMatch & { value: string } =>
+        match.key === key && Boolean(match.value),
+    )
+    .map(match => match.value);
+  if (matchingValues.length === 0) return null;
+
+  const direct = matchingValues.find(value => {
+    const lower = value.toLowerCase();
+    return tokens.some(token => lower.includes(token));
   });
+  if (direct) return direct;
+
+  return requireSubstring ? null : matchingValues[0];
+}
+
+function computeMatchTier({
+  entry,
+  queryLower,
+  tokens,
+  matchHint,
+  hasLabelMatch,
+}: {
+  entry: RoadmapSearchEntry;
+  queryLower: string;
+  tokens: string[];
+  matchHint: SearchMatchHint | null;
+  hasLabelMatch: boolean;
+}): number {
+  const labelLower = entry.label.toLowerCase();
+  const strippedLower = labelLower.replace(LEADING_INDEX_RE, '');
+
+  if (labelLower === queryLower || strippedLower === queryLower) return 0;
+  if (labelLower.startsWith(queryLower) || strippedLower.startsWith(queryLower)) return 1;
+  if (hasWordBoundaryMatch(labelLower, queryLower)) return 2;
+  if (tokens.every(token => labelLower.includes(token)) || hasLabelMatch) return 3;
+
+  const parentLower = entry.parentLabel.toLowerCase();
+  if (parentLower && (parentLower === queryLower || parentLower.startsWith(queryLower))) return 4;
+  if (matchHint?.kind === 'note') return 5;
+  if (matchHint?.kind === 'item') return 6;
+
+  return 7;
+}
+
+function hasWordBoundaryMatch(haystack: string, needle: string): boolean {
+  let idx = haystack.indexOf(needle);
+  while (idx !== -1) {
+    const isStartBoundary = idx === 0 || !WORD_CHAR_RE.test(haystack[idx - 1]);
+    if (isStartBoundary) return true;
+    idx = haystack.indexOf(needle, idx + 1);
+  }
+
+  return false;
+}
+
+function compareRankedCandidates(a: RankedCandidate, b: RankedCandidate): number {
+  if (a.tier !== b.tier) return a.tier - b.tier;
+  if (a.tier <= 1 && a.entry.kind !== b.entry.kind) {
+    return KIND_PRIORITY[a.entry.kind] - KIND_PRIORITY[b.entry.kind];
+  }
+
+  const scoreDiff = a.score - b.score;
+  if (Math.abs(scoreDiff) > 0.001) return scoreDiff;
+
+  if (a.entry.kind !== b.entry.kind) {
+    return KIND_PRIORITY[a.entry.kind] - KIND_PRIORITY[b.entry.kind];
+  }
+
+  return compareEntriesByLabel(a.entry, b.entry);
 }
 
 export { createRoadmapSearchIndex, searchRoadmapNodes };
@@ -281,6 +317,7 @@ export type {
   RoadmapSearchEntry,
   RoadmapSearchIndex,
   RoadmapSearchResult,
+  SearchFilterKind,
   SearchMatchHint,
   SearchNodeKind,
   SearchRoadmapOptions,

@@ -36,16 +36,16 @@ async function loadVaultRoadmap(
   settings: RoadmapPluginSettings,
 ): Promise<VaultRoadmapData> {
   const theme = getThemeById(settings.themeId);
-  const basePath = settings.roadmapBasePath.trim();
+  const baseKey = normalizeBasePathKey(settings.roadmapBasePath);
+  if (!baseKey) {
+    return { topics: [], hiddenTopics: [], sideQuests: [] };
+  }
+
   const roadmapFilename = settings.roadmapFilename.trim() || '- Roadmap.md';
   const sideQuestsFolderName = settings.sideQuestsFolder.trim().toLowerCase();
-  const baseKey = normalizeBasePathKey(basePath);
   const visibilityOverrides = settings.folderVisibility[baseKey];
 
-  const rootFolder = basePath
-    ? app.vault.getAbstractFileByPath(normalizePath(basePath))
-    : app.vault.getRoot();
-
+  const rootFolder = app.vault.getAbstractFileByPath(normalizePath(baseKey));
   const topics: RoadmapTopic[] = [];
   const hiddenTopics: RoadmapTopic[] = [];
 
@@ -68,7 +68,7 @@ async function loadVaultRoadmap(
         hiddenTopics.push(
           buildHiddenTopic({
             app,
-            basePath,
+            basePath: baseKey,
             folder,
             topicId,
             roadmapFilename,
@@ -81,7 +81,7 @@ async function loadVaultRoadmap(
 
       const topic = await loadDiscoveredTopic({
         app,
-        basePath,
+        basePath: baseKey,
         folder,
         topicId,
         roadmapFilename,

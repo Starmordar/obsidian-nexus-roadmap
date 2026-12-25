@@ -1,6 +1,7 @@
 import { DRAWER_RESIZE_CONFIG } from '../../config/layout-config.ts';
 import { NONE_HIGHLIGHT_MODE } from '../../model/resolve-graph-highlight.ts';
 import type { RoadmapPluginSettings } from '../../model/roadmap-types.ts';
+import { normalizeBasePathKey } from '../../model/topic-visibility.ts';
 import type { GraphTheme } from '../../theme/theme-types.ts';
 
 import type { SkillTreeUiState } from './types.ts';
@@ -13,6 +14,7 @@ function createUiState(
     DRAWER_RESIZE_CONFIG.minWidth,
     Math.round(settings.drawerWidth || DRAWER_RESIZE_CONFIG.defaultWidth),
   );
+  const hasActiveRoadmap = normalizeBasePathKey(settings.roadmapBasePath).length > 0;
 
   const state = $state<SkillTreeUiState>({
     data: { topics: [], hiddenTopics: [], sideQuests: [] },
@@ -24,7 +26,7 @@ function createUiState(
     activeNotePath: null,
     highlightedHeading: null,
     expandedDenseItems: {},
-    isDrawerOpen: true,
+    isDrawerOpen: hasActiveRoadmap,
     drawerWidth: initialWidth,
     allCollapsed: false,
     reloadVersion: 0,

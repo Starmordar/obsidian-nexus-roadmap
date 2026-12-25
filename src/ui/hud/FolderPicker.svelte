@@ -1,19 +1,23 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   import type { VaultFolderOption } from '../../model/roadmap-types.ts';
   import { getGraphDisplayName, normalizeBasePathKey } from '../../model/topic-visibility.ts';
 
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
+  import FolderOptionRow from './FolderOptionRow.svelte';
+  import { registerMenuDismiss } from './register-menu-dismiss.ts';
+
   const SEARCH_VISIBLE_THRESHOLD = 5;
 
   interface Props {
     onOpenChange?: (isOpen: boolean) => void;
+    openSignal?: number;
     closeSignal?: number;
   }
 
-  let { onOpenChange, closeSignal = 0 }: Props = $props();
+  let { onOpenChange, openSignal = 0, closeSignal = 0 }: Props = $props();
 
   const { ui, actions } = getSkillTreeContext();
 
@@ -24,10 +28,14 @@
 
   let isOpen = $state(false);
   let query = $state('');
+  let activeIndex = $state(0);
   let cachedOptions = $state<VaultFolderOption[]>([]);
 
   let activeKey = $derived(normalizeBasePathKey(ui.settings.roadmapBasePath));
-  let displayName = $derived(getGraphDisplayName(activeKey).toUpperCase());
+  let hasActiveSelection = $derived(activeKey.length > 0);
+  let displayName = $derived(
+    hasActiveSelection ? getGraphDisplayName(activeKey).toUpperCase() : 'SELECT ROADMAP',
+  );
   let showSearch = $derived(cachedOptions.length > SEARCH_VISIBLE_THRESHOLD);
 
   let filteredRows = $derived.by(() => {
@@ -42,46 +50,53 @@
 
     return list.map(option => ({
       option,
-      isActive: option.path === activeKey,
+      isActive: hasActiveSelection && option.path === activeKey,
     }));
   });
+
+  let lastOpenSignal = 0;
+  let lastCloseSignal = 0;
 
   $effect(() => {
     onOpenChange?.(isOpen);
   });
 
   $effect(() => {
-    if (closeSignal > 0) {
-      close();
+    if (openSignal !== lastOpenSignal) {
+      lastOpenSignal = openSignal;
+      if (openSignal > 0) untrack(() => void open());
+    }
+  });
+
+  $effect(() => {
+    if (closeSignal !== lastCloseSignal) {
+      lastCloseSignal = closeSignal;
+      if (closeSignal > 0) untrack(() => close());
+    }
+  });
+
+  $effect(() => {
+    if (filteredRows.length === 0 || activeIndex >= filteredRows.length) {
+      activeIndex = 0;
     }
   });
 
   $effect(() => {
     if (!isOpen || !pickerEl) return;
 
-    const hostWin = pickerEl.ownerDocument.defaultView ?? window;
-
-    function handleOutsideClick(event: MouseEvent) {
-      const target = event.target as Node | null;
-      if (target && pickerEl?.contains(target)) return;
-
-      close();
-    }
-
-    function handleGlobalKeydown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      close();
-    }
-
-    hostWin.addEventListener('mousedown', handleOutsideClick);
-    hostWin.addEventListener('keydown', handleGlobalKeydown, true);
-
-    return () => {
-      hostWin.removeEventListener('mousedown', handleOutsideClick);
-      hostWin.removeEventListener('keydown', handleGlobalKeydown, true);
-    };
+    return registerMenuDismiss({
+      containerEl: pickerEl,
+      onDismiss: close,
+    });
   });
+
+  function scrollHighlightedIntoView() {
+    void tick().then(() => {
+      listEl
+        ?.querySelector<HTMLElement>('[data-highlighted="true"]')
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+  }
 
   function handleTriggerClick(event: MouseEvent) {
     event.stopPropagation();
@@ -93,39 +108,57 @@
     void open();
   }
 
+  function handleTriggerKeydown(event: KeyboardEvent) {
+    if (isOpen) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      void open();
+    }
+  }
+
   async function open() {
     cachedOptions = actions.onGetFolderOptions();
     query = '';
+    const activeRowIdx = hasActiveSelection
+      ? cachedOptions.findIndex(option => option.path === activeKey)
+      : -1;
+    activeIndex = activeRowIdx >= 0 ? activeRowIdx : 0;
     isOpen = true;
 
     await tick();
 
-    listEl
-      ?.querySelector<HTMLElement>('.cr-folder-option-active')
-      ?.scrollIntoView({ block: 'nearest' });
-
+    scrollHighlightedIntoView();
     if (cachedOptions.length > SEARCH_VISIBLE_THRESHOLD) {
       searchInputEl?.focus();
+    } else {
+      listEl?.focus();
     }
   }
 
-  function close() {
+  function close(restoreFocus = false) {
     if (!isOpen) return;
     isOpen = false;
+    if (restoreFocus) triggerBtnEl?.focus();
   }
 
-  function handleSearchKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
+  function handleMenuKeydown(event: KeyboardEvent) {
+    if (event.key === 'ArrowDown' && filteredRows.length > 0) {
       event.preventDefault();
-      event.stopPropagation();
-      close();
-      triggerBtnEl?.focus();
+      activeIndex = (activeIndex + 1) % filteredRows.length;
+      scrollHighlightedIntoView();
       return;
     }
 
-    if (event.key === 'Enter' && filteredRows.length > 0) {
+    if (event.key === 'ArrowUp' && filteredRows.length > 0) {
       event.preventDefault();
-      selectOption(filteredRows[0].option);
+      activeIndex = (activeIndex - 1 + filteredRows.length) % filteredRows.length;
+      scrollHighlightedIntoView();
+      return;
+    }
+
+    if (event.key === 'Enter' && filteredRows[activeIndex]) {
+      event.preventDefault();
+      selectOption(filteredRows[activeIndex].option);
     }
   }
 
@@ -137,39 +170,44 @@
   }
 </script>
 
-<div bind:this={pickerEl} class="relative min-w-0">
-  <button
-    bind:this={triggerBtnEl}
-    class={[
-      'relative inline-flex items-center justify-between gap-2.5 h-9 min-w-[156px] max-w-[240px] pl-3.5 pr-3 [background:var(--cr-bg-trigger)] border border-cr-accent/55 border-l-[3px] border-l-cr-yellow rounded-cr-btn shadow-none text-cr-text cursor-pointer [clip-path:var(--cr-clip-trigger)] transition-[border-color,background-color,color] duration-150 hover:bg-cr-surface-hover hover:border-cr-accent hover:border-l-cr-yellow hover:text-cr-bright',
-      isOpen && '[background:var(--cr-bg-surface-hover)] border-cr-accent border-l-cr-yellow text-cr-bright',
-    ]}
-    type="button"
-    aria-haspopup="listbox"
-    aria-expanded={isOpen}
-    title={activeKey || 'Vault Root (/)'}
-    onclick={handleTriggerClick}
-  >
-    <span class="font-cr-display text-[13.5px] font-bold tracking-[0.07em] uppercase truncate">
-      {displayName}
-    </span>
-    <span
+<div bind:this={pickerEl} class="relative min-w-0 max-w-full">
+  <span class="cr-chamfer-wrap max-w-full">
+    <button
+      bind:this={triggerBtnEl}
       class={[
-        'font-cr-mono text-[11px] shrink-0 transition-[transform,color] duration-150',
-        isOpen ? 'rotate-180 text-cr-yellow' : 'text-cr-accent',
+        'cr-chamfer-trigger inline-flex items-center justify-between gap-2.5 h-9 px-3 cursor-pointer',
+        hasActiveSelection ? 'text-cr-text' : 'text-cr-secondary',
+        isOpen && 'is-open',
       ]}
-      aria-hidden="true"
+      type="button"
+      aria-haspopup="listbox"
+      aria-expanded={isOpen}
+      title={activeKey || 'Select a roadmap folder'}
+      onclick={handleTriggerClick}
+      onkeydown={handleTriggerKeydown}
     >
-      ▾
-    </span>
-  </button>
+      <span class="font-cr-display text-[13.5px] font-bold tracking-[0.07em] uppercase truncate">
+        {displayName}
+      </span>
+      <span
+        class={[
+          'font-cr-mono text-[11px] shrink-0 transition-[transform,color] duration-150',
+          isOpen ? 'rotate-180 text-cr-yellow' : 'text-cr-accent',
+        ]}
+        aria-hidden="true"
+      >
+        ▾
+      </span>
+    </button>
+  </span>
 
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class={[
-      'absolute top-[calc(100%+6px)] left-0 w-[300px] max-w-[calc(100vw-32px)] bg-cr-menu border border-cr-accent/65 rounded-cr-menu shadow-[0_16px_36px_rgba(0,0,0,0.7),0_0_0_1px_rgba(var(--cr-yellow-rgb),0.12)] [clip-path:var(--cr-clip-menu)] z-60 flex flex-col overflow-hidden',
+      'absolute top-[calc(100%+6px)] left-0 w-[300px] max-w-[min(calc(100vw-32px),calc(100cqi-44px))] bg-cr-menu border border-cr-accent/65 rounded-cr-menu shadow-[0_16px_36px_rgba(0,0,0,0.7),0_0_0_1px_rgba(var(--cr-yellow-rgb),0.12)] [clip-path:var(--cr-clip-menu)] z-60 flex flex-col overflow-hidden',
       !isOpen && 'hidden!',
     ]}
-    role="listbox"
+    onkeydown={handleMenuKeydown}
   >
     <div class={['p-2 border-b border-cr-border bg-cr-drawer', !showSearch && 'hidden!']}>
       <input
@@ -180,56 +218,33 @@
         placeholder="FILTER FOLDERS..."
         autocomplete="off"
         spellcheck="false"
-        onkeydown={handleSearchKeydown}
       />
     </div>
 
-    <div bind:this={listEl} class="cr-folder-list max-h-[320px] overflow-y-auto p-1.5 flex flex-col gap-[3px]">
+    <div
+      bind:this={listEl}
+      tabindex="-1"
+      role="listbox"
+      class="cr-folder-list max-h-[320px] overflow-y-auto p-1.5 flex flex-col gap-[3px] outline-none"
+    >
       {#if filteredRows.length === 0}
-        <div class="py-4 px-2 text-center font-cr-mono text-[11px] text-cr-dim">NO MATCHING GRAPHS</div>
+        <div class="py-4 px-2 text-center font-cr-mono text-[11px] text-cr-dim">
+          {cachedOptions.length === 0 ? 'NO ROADMAPS DETECTED' : 'NO MATCHING ROADMAPS'}
+        </div>
       {:else}
         <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1.5 px-1.5 pb-0.5 uppercase">
           GRAPHS ({filteredRows.length})
         </div>
-        {#each filteredRows as { option, isActive } (option.path)}
-          <button
-            class={[
-              'w-full text-left py-[7px] px-[9px] rounded-cr-btn shadow-none text-cr-text cursor-pointer h-auto flex flex-col gap-0.5 transition-[background-color,border-color] duration-120 border',
-              isActive
-                ? 'cr-folder-option-active bg-cr-accent/16 border-cr-accent/55 border-l-[3px] border-l-cr-yellow hover:bg-cr-accent/16 hover:border-cr-accent/55 hover:border-l-cr-yellow'
-                : 'bg-transparent border-transparent border-l-2 hover:bg-cr-surface hover:border-cr-border hover:border-l-cr-accent',
-            ]}
-            type="button"
-            role="option"
-            aria-selected={isActive}
-            onclick={() => selectOption(option)}
-          >
-            <div class="flex items-center justify-between gap-2 w-full">
-              <span
-                class={[
-                  'font-cr-display text-[13px] font-bold tracking-[0.04em] uppercase truncate',
-                  isActive && 'text-cr-accent',
-                ]}
-              >
-                {option.name}
-              </span>
-              {#if isActive || option.roadmapCount > 0}
-                <div class="flex items-center gap-1.5 shrink-0">
-                  {#if isActive}
-                    <span class="font-cr-mono text-[9.5px] font-bold px-[5px] py-px border border-cr-yellow/70 bg-cr-yellow/14 text-cr-yellow shrink-0">
-                      ACTIVE
-                    </span>
-                  {/if}
-                  {#if option.roadmapCount > 0}
-                    <span class="font-cr-mono text-[9.5px] font-bold px-[5px] py-px border border-cr-accent/50 bg-cr-accent/10 text-cr-accent shrink-0">
-                      {option.roadmapCount} MAP{option.roadmapCount === 1 ? '' : 'S'}
-                    </span>
-                  {/if}
-                </div>
-              {/if}
-            </div>
-            <div class="font-cr-mono text-[10px] text-cr-muted truncate w-full">{option.path || '/'}</div>
-          </button>
+        {#each filteredRows as { option, isActive }, idx (option.path)}
+          <FolderOptionRow
+            {option}
+            {isActive}
+            isHighlighted={idx === activeIndex}
+            onHover={() => {
+              activeIndex = idx;
+            }}
+            onSelect={() => selectOption(option)}
+          />
         {/each}
       {/if}
     </div>

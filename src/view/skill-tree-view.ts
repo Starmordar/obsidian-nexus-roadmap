@@ -192,7 +192,10 @@ class SkillTreeView extends ItemView {
     return {
       onCanvasReady: () => {},
       onSelectTarget: (target, options) => this.selectTarget(target, options),
-      onSelectCore: () => this.selectTarget({ type: 'center', id: 'center-2026' }),
+      onSelectCore: () => {
+        if (!normalizeBasePathKey(this.plugin.settings.roadmapBasePath)) return;
+        this.selectTarget({ type: 'center', id: 'center-2026' }, { resetTab: true });
+      },
       onToggleReviewFilter: () => {
         if (this.uiState.highlightMode.kind === 'review') {
           this.clearHighlight();
@@ -287,7 +290,8 @@ class SkillTreeView extends ItemView {
   }
 
   private async switchRootFolder(folderPath: string): Promise<void> {
-    this.plugin.settings.roadmapBasePath = normalizeBasePathKey(folderPath);
+    const nextPath = normalizeBasePathKey(folderPath);
+    this.plugin.settings.roadmapBasePath = nextPath;
     this.collapsedTopics.clear();
     this.hasInitializedCamera = false;
     this.uiState.highlightMode = NONE_HIGHLIGHT_MODE;
@@ -295,7 +299,9 @@ class SkillTreeView extends ItemView {
     this.uiState.inspectorTab = 'roadmap';
     this.uiState.activeNotePath = null;
     this.uiState.highlightedHeading = null;
+    this.uiState.isDrawerOpen = nextPath.length > 0;
     this.uiState.settings = { ...this.plugin.settings };
+    this.disposePreviewComponent();
 
     await this.plugin.saveSettings();
   }

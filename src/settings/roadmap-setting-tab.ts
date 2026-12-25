@@ -33,11 +33,11 @@ class RoadmapSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName('Active graph root folder')
       .setDesc(
-        'Vault-relative path whose child folders form the roadmap (leave empty for vault root). You can also switch this directly from the top-left HUD dropdown.',
+        'Vault-relative path whose child folders form the roadmap. Leave empty to start unselected and pick a folder from the HUD.',
       )
       .addText(text =>
         text
-          .setPlaceholder('e.g. Roadmaps/2026 (empty = vault root)')
+          .setPlaceholder('e.g. Roadmaps/2026')
           .setValue(this.plugin.settings.roadmapBasePath)
           .onChange(async value => {
             this.plugin.settings.roadmapBasePath = normalizeBasePathKey(value);
@@ -138,21 +138,24 @@ class RoadmapSettingTab extends PluginSettingTab {
 
   private renderVisibilitySection(containerEl: HTMLElement): void {
     const activeKey = normalizeBasePathKey(this.plugin.settings.roadmapBasePath);
-    const activeName = getGraphDisplayName(activeKey);
-    const activeOverrides = this.plugin.settings.folderVisibility[activeKey];
+    const activeName = activeKey ? getGraphDisplayName(activeKey) : 'No roadmap selected';
+    const activeOverrides = activeKey ? this.plugin.settings.folderVisibility[activeKey] : undefined;
     const hiddenCount = activeOverrides?.hidden.length ?? 0;
     const shownCount = activeOverrides?.shown.length ?? 0;
 
     new Setting(containerEl)
       .setName(`Domain visibility overrides (${activeName})`)
       .setDesc(
-        `Stored in plugin data.json (syncs across devices with your vault plugins). Current graph: ${hiddenCount} hidden, ${shownCount} dot/dash shown.`,
+        activeKey
+          ? `Stored in plugin data.json (syncs across devices with your vault plugins). Current graph: ${hiddenCount} hidden, ${shownCount} dot/dash shown.`
+          : 'Select a roadmap folder to manage per-graph domain visibility overrides.',
       )
       .addButton(btn =>
         btn
           .setButtonText('Reset current graph')
-          .setDisabled(hiddenCount === 0 && shownCount === 0)
+          .setDisabled(!activeKey || (hiddenCount === 0 && shownCount === 0))
           .onClick(async () => {
+            if (!activeKey) return;
             delete this.plugin.settings.folderVisibility[activeKey];
             await this.plugin.saveSettings();
             this.display();
