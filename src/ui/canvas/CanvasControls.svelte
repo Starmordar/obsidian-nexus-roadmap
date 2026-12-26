@@ -1,49 +1,23 @@
 <script lang="ts">
+  import { outsideClick } from '../attachments/outside-click.ts';
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
   import CanvasLegendPopover from './CanvasLegendPopover.svelte';
 
-  interface Props {
-    isLegendOpen?: boolean;
-    onToggleLegend?: () => void;
-    onCloseLegend?: () => void;
-  }
+  const { ui, controller, host } = getSkillTreeContext();
 
-  let {
-    isLegendOpen = false,
-    onToggleLegend,
-    onCloseLegend,
-  }: Props = $props();
-
-  const { ui, actions } = getSkillTreeContext();
-
-  let controlsEl: HTMLElement | undefined = $state();
+  let isLegendOpen = $derived(ui.activeOverlay === 'legend');
 
   const chamferBtnClass =
     'bg-cr-surface border border-cr-border rounded-cr-btn shadow-none h-auto cursor-pointer [clip-path:var(--cr-clip-btn)] transition-[background-color,border-color,color] duration-150 hover:bg-cr-surface-hover hover:border-cr-accent';
-
-  $effect(() => {
-    if (!isLegendOpen || !controlsEl) return;
-
-    const doc = controlsEl.ownerDocument;
-    function handlePointerDown(event: MouseEvent) {
-      if (event.target instanceof Node && controlsEl?.contains(event.target)) return;
-      onCloseLegend?.();
-    }
-
-    doc.addEventListener('mousedown', handlePointerDown);
-    return () => {
-      doc.removeEventListener('mousedown', handlePointerDown);
-    };
-  });
 </script>
 
 <div
-  bind:this={controlsEl}
+  {@attach outsideClick(isLegendOpen, () => controller.closeOverlay('legend'))}
   class="absolute bottom-4 left-4 z-20 flex flex-wrap items-center gap-1.5"
 >
   {#if isLegendOpen}
-    <CanvasLegendPopover onClose={() => onCloseLegend?.()} />
+    <CanvasLegendPopover onClose={() => controller.closeOverlay('legend')} />
   {/if}
 
   <button
@@ -51,7 +25,7 @@
     type="button"
     title="Zoom In"
     aria-label="Zoom In"
-    onclick={actions.onZoomIn}
+    onclick={host.onZoomIn}
   >
     +
   </button>
@@ -60,7 +34,7 @@
     type="button"
     title="Zoom Out"
     aria-label="Zoom Out"
-    onclick={actions.onZoomOut}
+    onclick={host.onZoomOut}
   >
     −
   </button>
@@ -69,7 +43,7 @@
     type="button"
     title="Fit graph to screen"
     aria-label="Fit graph to screen"
-    onclick={actions.onResetView}
+    onclick={host.onResetView}
   >
     FIT TO SCREEN
   </button>
@@ -78,7 +52,7 @@
     type="button"
     title={ui.allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
     aria-label={ui.allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
-    onclick={actions.onToggleAllTopics}
+    onclick={host.onToggleAllTopics}
   >
     {ui.allCollapsed ? 'EXPAND ALL' : 'COLLAPSE ALL'}
   </button>
@@ -95,7 +69,7 @@
     aria-label="Legend and keyboard shortcuts"
     aria-expanded={isLegendOpen}
     aria-controls="cr-canvas-legend"
-    onclick={() => onToggleLegend?.()}
+    onclick={() => controller.toggleOverlay('legend')}
   >
     ?
   </button>

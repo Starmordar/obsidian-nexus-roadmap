@@ -3,13 +3,11 @@ import type { PixiGraphEngine } from '../src/graph/create-pixi-graph-engine.ts';
 import { getTopicFocusBounds } from '../src/layout/get-topic-focus-bounds.ts';
 import { findTopicById } from '../src/model/find-roadmap-target.ts';
 import type {
-  InspectorTab,
   RoadmapPluginSettings,
   SelectedTarget,
   VaultFolderOption,
 } from '../src/model/roadmap-types.ts';
-import { normalizeBasePathKey } from '../src/model/topic-visibility.ts';
-import type { SkillTreeUiActions, SkillTreeUiState } from '../src/ui/state/types.ts';
+import type { SkillTreeHostActions, SkillTreeUiState } from '../src/ui/state/types.ts';
 
 import { fetchNotePreview } from './preview-api.ts';
 import { renderPreviewMarkdown } from './render-preview-markdown.ts';
@@ -46,28 +44,10 @@ function createPreviewActions({
   onSyncCollapseFlags,
   onSwitchRootFolder,
   onUpdateTopicVisibility,
-}: CreatePreviewActionsOptions): SkillTreeUiActions {
+}: CreatePreviewActionsOptions): SkillTreeHostActions {
   return {
     onCanvasReady,
     onSelectTarget,
-    onSelectCore: () => {
-      if (!normalizeBasePathKey(getSettings().roadmapBasePath)) return;
-      onSelectTarget({ type: 'center', id: 'center-2026' }, { resetTab: true });
-    },
-    onToggleReviewFilter: () => {
-      if (getUiState().highlightMode.kind === 'review') {
-        onClearHighlight();
-        return;
-      }
-      onSelectTarget({ type: 'reviews-log', id: 'reviews-log' }, { resetTab: true });
-    },
-    onOpenSideQuestsLog: () => {
-      if (getUiState().highlightMode.kind === 'outer-orbit') {
-        onClearHighlight();
-        return;
-      }
-      onSelectTarget({ type: 'quests-log', id: 'quests-log' }, { resetTab: true });
-    },
     onClearHighlight,
     onZoomIn: () => getGraphEngine()?.zoomIn(),
     onZoomOut: () => getGraphEngine()?.zoomOut(),
@@ -76,12 +56,6 @@ function createPreviewActions({
       getGraphEngine()?.resetCamera({ animate: true });
     },
     onToggleAllTopics,
-    onOpenDrawer: () => {
-      getUiState().isDrawerOpen = true;
-    },
-    onCloseDrawer: () => {
-      getUiState().isDrawerOpen = false;
-    },
     onDrawerWidthCommit: width => {
       getUiState().drawerWidth = width;
       getSettings().drawerWidth = width;
@@ -130,26 +104,6 @@ function createPreviewActions({
     onOpenLink: (linkTarget, sourcePath, newLeaf) => {
       console.debug('[preview] openLinkText', { linkTarget, sourcePath, newLeaf });
       showPreviewToast(`Open in Obsidian: ${linkTarget}`);
-    },
-    onSetInspectorTab: (tab: InspectorTab, activeNotePath?: string | null) => {
-      const uiState = getUiState();
-      uiState.inspectorTab = tab;
-      if (activeNotePath !== undefined) {
-        uiState.activeNotePath = activeNotePath;
-      }
-    },
-    onSelectPreviewNote: (notePath, heading) => {
-      const uiState = getUiState();
-      uiState.activeNotePath = notePath;
-      uiState.highlightedHeading = heading ?? null;
-    },
-    onToggleDenseItem: key => {
-      const uiState = getUiState();
-      if (uiState.expandedDenseItems[key]) {
-        delete uiState.expandedDenseItems[key];
-      } else {
-        uiState.expandedDenseItems[key] = true;
-      }
     },
     loadPreview: options => fetchNotePreview(options),
     renderMarkdown: async ({ markdown, containerEl }) => {

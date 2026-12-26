@@ -13,12 +13,6 @@
 
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
-  interface Props {
-    suppressed?: boolean;
-  }
-
-  let { suppressed = false }: Props = $props();
-
   const { ui } = getSkillTreeContext();
 
   let centerStats = $derived(
@@ -27,25 +21,22 @@
   let graphTitle = $derived(
     getGraphDisplayName(ui.settings.roadmapBasePath).toUpperCase(),
   );
-
   let topic = $derived(
     ui.tooltip.type === 'topic' ? findTopicById(ui.data, ui.tooltip.id) : null,
   );
   let topicStats = $derived(topic ? getTopicStats(topic) : null);
-
   let foundSection = $derived(
     ui.tooltip.type === 'section' ? findSectionById(ui.data, ui.tooltip.id) : null,
   );
   let sectionStats = $derived(
     foundSection ? getSectionStats(foundSection.section) : null,
   );
-
   let quest = $derived(
     ui.tooltip.type === 'quest' ? findQuestById(ui.data, ui.tooltip.id) : null,
   );
 
   let hasContent = $derived(
-    !suppressed &&
+    ui.activeOverlay === 'none' &&
       ui.tooltip.visible &&
       ((ui.tooltip.type === 'center' && Boolean(centerStats)) ||
         (ui.tooltip.type === 'topic' && Boolean(topic)) ||
@@ -56,10 +47,11 @@
 
 <div
   class={[
-    'pointer-events-none absolute z-40 px-3.5 py-2.5 bg-cr-tooltip border border-cr-border rounded-cr-card shadow-[0_12px_28px_rgba(0,0,0,0.6)] text-xs text-cr-text max-w-[270px] [clip-path:var(--cr-clip-tooltip)]',
+    'cr-canvas-tooltip pointer-events-none absolute z-40 px-3.5 py-2.5 bg-cr-tooltip border border-cr-border rounded-cr-card shadow-[0_12px_28px_rgba(0,0,0,0.6)] text-xs text-cr-text max-w-[270px] [clip-path:var(--cr-clip-tooltip)]',
     !hasContent && 'hidden!',
   ]}
-  style="left: {ui.tooltip.x}px; top: {ui.tooltip.y}px;"
+  style:--cr-tip-x="{ui.tooltip.x}px"
+  style:--cr-tip-y="{ui.tooltip.y}px"
 >
   {#if ui.tooltip.type === 'center' && centerStats}
     <div class="font-cr-display font-bold text-sm text-cr-accent">{graphTitle} CORE</div>
@@ -127,3 +119,10 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .cr-canvas-tooltip {
+    left: var(--cr-tip-x);
+    top: var(--cr-tip-y);
+  }
+</style>

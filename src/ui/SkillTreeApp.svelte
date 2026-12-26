@@ -1,42 +1,47 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-
   import { normalizeBasePathKey } from '../model/topic-visibility.ts';
 
+  import { appShortcuts } from './attachments/app-shortcuts.ts';
+  import { observeCanvasHost } from './attachments/resize-observer.ts';
   import CanvasControls from './canvas/CanvasControls.svelte';
   import CanvasEmptyState from './canvas/CanvasEmptyState.svelte';
   import CanvasTooltip from './canvas/CanvasTooltip.svelte';
   import HudBar from './hud/HudBar.svelte';
-  import QuickJumpPalette from './hud/QuickJumpPalette.svelte';
   import InspectorDrawer from './inspector/InspectorDrawer.svelte';
-  import { registerAppShortcuts } from './state/register-app-shortcuts.ts';
-  import type { SkillTreeUiActions, SkillTreeUiState } from './state/types.ts';
+  import QuickJumpDialog from './quick-jump/QuickJumpDialog.svelte';
+  import { getPlatformShortcuts } from './shared/platform.ts';
+  import { createUiController } from './state/create-ui-controller.ts';
+  import type { SkillTreeHostActions, SkillTreeUiState } from './state/types.ts';
   import { setSkillTreeContext } from './state/ui-context.ts';
 
   interface Props {
     ui: SkillTreeUiState;
-    actions: SkillTreeUiActions;
+    host: SkillTreeHostActions;
   }
 
-  let { ui, actions }: Props = $props();
+  let { ui, host }: Props = $props();
+
+  const browserIsMac =
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let controller = $derived(createUiController({ ui, host }));
+  let shortcuts = $derived(getPlatformShortcuts(host.isMac ?? browserIsMac));
 
   setSkillTreeContext({
     get ui() {
       return ui;
     },
-    get actions() {
-      return actions;
+    get controller() {
+      return controller;
+    },
+    get host() {
+      return host;
+    },
+    get shortcuts() {
+      return shortcuts;
     },
   });
 
-  let rootEl: HTMLElement | undefined = $state();
-  let canvasWrapperEl: HTMLElement | undefined = $state();
   let isResizingDrawer = $state(false);
-  let isFolderMenuOpen = $state(false);
-  let isQuickJumpOpen = $state(false);
-  let isLegendOpen = $state(false);
-  let folderOpenSignal = $state(0);
-  let folderCloseSignal = $state(0);
 
   let hasActiveRoadmap = $derived(
     normalizeBasePathKey(ui.settings.roadmapBasePath).length > 0,
@@ -48,89 +53,30 @@
           ui.data.hiddenTopics.length === 0 &&
           ui.data.sideQuests.length === 0)),
   );
-
-  function openQuickJump() {
-    if (!hasActiveRoadmap) return;
-    if (isFolderMenuOpen) folderCloseSignal += 1;
-    isLegendOpen = false;
-    isQuickJumpOpen = true;
-  }
-
-  function closeQuickJump() {
-    isQuickJumpOpen = false;
-  }
-
-  function openFolderMenu() {
-    if (isQuickJumpOpen) isQuickJumpOpen = false;
-    isLegendOpen = false;
-    folderOpenSignal += 1;
-  }
-
-  function handleFolderMenuOpenChange(open: boolean) {
-    isFolderMenuOpen = open;
-    if (open) {
-      isQuickJumpOpen = false;
-      isLegendOpen = false;
-    }
-  }
-
-  function toggleLegend() {
-    isLegendOpen = !isLegendOpen;
-  }
-
-  function closeLegend() {
-    isLegendOpen = false;
-  }
-
-  onMount(() => {
-    if (!canvasWrapperEl) return;
-
-    actions.onCanvasReady(canvasWrapperEl);
-
-    const resizeObserver = new ResizeObserver(() => {
-      actions.onCanvasResize();
-    });
-    resizeObserver.observe(canvasWrapperEl);
-
-    const hostWin = rootEl?.ownerDocument.defaultView ?? window;
-    const disposeShortcuts = registerAppShortcuts(hostWin, {
-      getRootEl: () => rootEl,
-      isFolderMenuOpen: () => isFolderMenuOpen,
-      isQuickJumpOpen: () => isQuickJumpOpen,
-      isLegendOpen: () => isLegendOpen,
-      onOpenQuickJump: openQuickJump,
-      onCloseQuickJump: closeQuickJump,
-      onCloseLegend: closeLegend,
-      onClearHighlight: actions.onClearHighlight,
-    });
-
-    return () => {
-      resizeObserver.disconnect();
-      disposeShortcuts();
-    };
-  });
 </script>
 
 <div
-  bind:this={rootEl}
+  {@attach appShortcuts({
+    getActiveOverlay: () => ui.activeOverlay,
+    onOpenQuickJump: () => controller.openOverlay('quick-jump'),
+    onToggleQuickJump: () => controller.toggleOverlay('quick-jump'),
+    onCloseOverlay: () => controller.closeOverlay(),
+    onClearHighlight: () => host.onClearHighlight(),
+  })}
   class={[
     'relative flex flex-col w-full h-full overflow-hidden bg-cr-canvas [background-image:var(--cr-bg-canvas-gradient)] [background-size:100%_100%]',
     ui.theme.cssClass,
     isResizingDrawer && 'cr-resizing-drawer cursor-col-resize select-none',
   ]}
 >
-  <HudBar
-    {hasActiveRoadmap}
-    onFolderMenuOpenChange={handleFolderMenuOpenChange}
-    {folderOpenSignal}
-    {folderCloseSignal}
-    {isQuickJumpOpen}
-    onOpenQuickJump={openQuickJump}
-  />
+  <HudBar {hasActiveRoadmap} />
 
   <div class="relative flex-1 flex overflow-hidden min-h-0">
     <div
-      bind:this={canvasWrapperEl}
+      {@attach observeCanvasHost(
+        el => host.onCanvasReady(el),
+        () => host.onCanvasResize(),
+      )}
       class={[
         'cr-canvas-wrapper relative flex-1 h-full overflow-hidden',
         (isGraphEmpty || ui.isLoading) && 'cr-canvas-empty',
@@ -148,20 +94,15 @@
           </div>
         </div>
       {:else if isGraphEmpty}
-        <CanvasEmptyState onOpenFolderPicker={openFolderMenu} />
+        <CanvasEmptyState />
       {:else}
-        <CanvasTooltip suppressed={isQuickJumpOpen || isFolderMenuOpen || isLegendOpen} />
-        <CanvasControls
-          {isLegendOpen}
-          onToggleLegend={toggleLegend}
-          onCloseLegend={closeLegend}
-        />
+        <CanvasTooltip />
+        <CanvasControls />
       {/if}
     </div>
 
     {#if hasActiveRoadmap}
       <InspectorDrawer
-        {rootEl}
         onResizingChange={resizing => {
           isResizingDrawer = resizing;
         }}
@@ -169,7 +110,9 @@
     {/if}
   </div>
 
-  <QuickJumpPalette isOpen={isQuickJumpOpen && hasActiveRoadmap} onClose={closeQuickJump} />
+  {#if ui.activeOverlay === 'quick-jump' && hasActiveRoadmap}
+    <QuickJumpDialog />
+  {/if}
 </div>
 
 <style>

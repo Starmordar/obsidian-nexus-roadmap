@@ -1,4 +1,4 @@
-import { Component, ItemView, MarkdownRenderer } from 'obsidian';
+import { Component, ItemView, MarkdownRenderer, Platform } from 'obsidian';
 import type { WorkspaceLeaf } from 'obsidian';
 import { mount, unmount } from 'svelte';
 
@@ -22,7 +22,6 @@ import {
 } from '../model/resolve-graph-highlight.ts';
 import type {
   ComputedLayoutMetrics,
-  InspectorTab,
   RoadmapPluginHost,
   SelectedTarget,
 } from '../model/roadmap-types.ts';
@@ -34,7 +33,7 @@ import { getAvailableThemes, getThemeById } from '../theme/theme-registry.ts';
 import type { GraphTheme } from '../theme/theme-types.ts';
 import SkillTreeApp from '../ui/SkillTreeApp.svelte';
 import { createUiState } from '../ui/state/create-ui-state.svelte.ts';
-import type { SkillTreeUiActions, SkillTreeUiState } from '../ui/state/types.ts';
+import type { SkillTreeHostActions, SkillTreeUiState } from '../ui/state/types.ts';
 import { listVaultFolderOptions } from '../vault/list-vault-folders.ts';
 import { loadNotePreview } from '../vault/load-note-preview.ts';
 import { loadVaultRoadmap } from '../vault/load-vault-roadmap.ts';
@@ -82,13 +81,13 @@ class SkillTreeView extends ItemView {
     this.syncThemeClass(theme);
 
     this.uiState = createUiState(this.plugin.settings, theme);
-    const actions = this.createUiActions();
+    const host = this.createHostActions();
 
     let resolveCanvasReady!: (el: HTMLElement) => void;
     const canvasReadyPromise = new Promise<HTMLElement>(resolve => {
       resolveCanvasReady = resolve;
     });
-    actions.onCanvasReady = el => {
+    host.onCanvasReady = el => {
       this.canvasWrapperEl = el;
       resolveCanvasReady(el);
     };
@@ -97,7 +96,7 @@ class SkillTreeView extends ItemView {
       target: this.contentEl,
       props: {
         ui: this.uiState,
-        actions,
+        host,
       },
     });
 
@@ -191,28 +190,11 @@ class SkillTreeView extends ItemView {
     }
   }
 
-  private createUiActions(): SkillTreeUiActions {
+  private createHostActions(): SkillTreeHostActions {
     return {
+      isMac: Platform.isMacOS,
       onCanvasReady: () => {},
       onSelectTarget: (target, options) => this.selectTarget(target, options),
-      onSelectCore: () => {
-        if (!normalizeBasePathKey(this.plugin.settings.roadmapBasePath)) return;
-        this.selectTarget({ type: 'center', id: 'center-2026' }, { resetTab: true });
-      },
-      onToggleReviewFilter: () => {
-        if (this.uiState.highlightMode.kind === 'review') {
-          this.clearHighlight();
-          return;
-        }
-        this.selectTarget({ type: 'reviews-log', id: 'reviews-log' }, { resetTab: true });
-      },
-      onOpenSideQuestsLog: () => {
-        if (this.uiState.highlightMode.kind === 'outer-orbit') {
-          this.clearHighlight();
-          return;
-        }
-        this.selectTarget({ type: 'quests-log', id: 'quests-log' }, { resetTab: true });
-      },
       onClearHighlight: () => this.clearHighlight(),
       onZoomIn: () => this.graphEngine?.zoomIn(),
       onZoomOut: () => this.graphEngine?.zoomOut(),
@@ -221,13 +203,6 @@ class SkillTreeView extends ItemView {
         this.graphEngine?.resetCamera({ animate: true });
       },
       onToggleAllTopics: () => this.toggleAllTopics(),
-      onOpenDrawer: () => {
-        this.uiState.isDrawerOpen = true;
-      },
-      onCloseDrawer: () => {
-        this.uiState.isDrawerOpen = false;
-        this.disposePreviewComponent();
-      },
       onDrawerWidthCommit: width => {
         this.uiState.drawerWidth = width;
         if (this.plugin.settings.drawerWidth === width) return;
@@ -281,31 +256,12 @@ class SkillTreeView extends ItemView {
       onOpenLink: (linkTarget, sourcePath, newLeaf) => {
         void this.app.workspace.openLinkText(linkTarget, sourcePath, newLeaf);
       },
-      onSetInspectorTab: (tab: InspectorTab, activeNotePath?: string | null) => {
-        this.uiState.inspectorTab = tab;
-        if (activeNotePath !== undefined) {
-          this.uiState.activeNotePath = activeNotePath;
-        }
-        if (tab !== 'notes') {
-          this.disposePreviewComponent();
-        }
-      },
-      onSelectPreviewNote: (notePath, heading) => {
-        this.uiState.activeNotePath = notePath;
-        this.uiState.highlightedHeading = heading ?? null;
-      },
-      onToggleDenseItem: key => {
-        if (this.uiState.expandedDenseItems[key]) {
-          delete this.uiState.expandedDenseItems[key];
-        } else {
-          this.uiState.expandedDenseItems[key] = true;
-        }
-      },
       loadPreview: options => loadNotePreview({ app: this.app, ...options }),
       renderMarkdown: async ({ markdown, containerEl, sourcePath }) => {
         const component = this.resetPreviewComponent();
         await MarkdownRenderer.render(this.app, markdown, containerEl, sourcePath, component);
       },
+      onDisposePreview: () => this.disposePreviewComponent(),
     };
   }
 
@@ -314,6 +270,7 @@ class SkillTreeView extends ItemView {
     this.plugin.settings.roadmapBasePath = nextPath;
     this.collapsedTopics.clear();
     this.hasInitializedCamera = false;
+    this.uiState.activeOverlay = 'none';
     this.uiState.highlightMode = NONE_HIGHLIGHT_MODE;
     this.uiState.selectedTarget = { type: 'center', id: 'center-2026' };
     this.uiState.inspectorTab = 'roadmap';

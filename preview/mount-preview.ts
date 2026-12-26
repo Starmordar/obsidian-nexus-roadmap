@@ -65,7 +65,7 @@ async function startPreviewApp(): Promise<void> {
     resolveCanvasReady = resolve;
   });
 
-  const actions = createPreviewActions({
+  const host = createPreviewActions({
     getSettings: () => settings,
     getUiState: () => uiState,
     getGraphEngine: () => graphEngine,
@@ -87,7 +87,7 @@ async function startPreviewApp(): Promise<void> {
 
   mount(SkillTreeApp, {
     target: rootEl,
-    props: { ui: uiState, actions },
+    props: { ui: uiState, host },
   });
 
   const canvasWrapper = await canvasReadyPromise;
@@ -250,6 +250,7 @@ async function startPreviewApp(): Promise<void> {
     settings.roadmapBasePath = nextPath;
     collapsedTopics.clear();
     hasInitializedCamera = false;
+    uiState.activeOverlay = 'none';
     uiState.highlightMode = NONE_HIGHLIGHT_MODE;
     uiState.selectedTarget = { type: 'center', id: 'center-2026' };
     uiState.inspectorTab = 'roadmap';

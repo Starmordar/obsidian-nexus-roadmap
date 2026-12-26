@@ -1,10 +1,4 @@
 <script lang="ts">
-  import { CAMERA_CONFIG } from '../../../config/layout-config.ts';
-  import {
-    findQuestById,
-    findSectionById,
-    findTopicById,
-  } from '../../../model/find-roadmap-target.ts';
   import { collectReviewNotes } from '../../../model/get-roadmap-stats.ts';
   import type {
     LinkedNoteGroup,
@@ -12,79 +6,45 @@
     ReviewNoteReference,
   } from '../../../model/roadmap-types.ts';
 
-  import DrawerCloseButton from '../../components/DrawerCloseButton.svelte';
-  import EmptyStateBox from '../../components/EmptyStateBox.svelte';
-  import InspectorTabs from '../../components/InspectorTabs.svelte';
-  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
+  import EmptyStateBox from '../../shared/EmptyStateBox.svelte';
+  import OpenInObsidianButton from '../../shared/OpenInObsidianButton.svelte';
   import { getSkillTreeContext } from '../../state/ui-context.ts';
+  import DrawerCloseButton from '../DrawerCloseButton.svelte';
+  import InspectorTabs from '../InspectorTabs.svelte';
+  import LinkedNotesPanel from '../note-preview/LinkedNotesPanel.svelte';
 
-  import LinkedNotesPanel from '../panels/LinkedNotesPanel.svelte';
+  import { mapReviewEntryRows, toReviewLinkedNoteGroup } from './review-log-helpers.ts';
 
-  const { ui, actions } = getSkillTreeContext();
+  const { ui, controller, host } = getSkillTreeContext();
 
   let entries = $derived(collectReviewNotes(ui.data));
-  let entryRows = $derived(
-    entries.map(entry => ({
-      entry,
-      referenceRows: entry.references.map((ref, idx) => ({
-        key: `${ref.kind}:${ref.targetId}:${idx}`,
-        ref,
-        text: ref.sublabel ? `${ref.label} · ${ref.sublabel}` : ref.label,
-        marker: ref.kind === 'quest' ? '◆' : '→',
-      })),
-    })),
-  );
+  let entryRows = $derived(mapReviewEntryRows(entries));
   let previewableEntries = $derived(entries.filter(entry => !entry.isHeadingOnly));
-  let linkedNotes = $derived(previewableEntries.map(toLinkedNoteGroup));
+  let linkedNotes = $derived(previewableEntries.map(toReviewLinkedNoteGroup));
   let activePreviewEntry = $derived(
     previewableEntries.find(
       entry => (entry.resolvedPath ?? entry.notePath) === ui.activeNotePath,
     ) ?? previewableEntries[0],
   );
-
-  function toLinkedNoteGroup(entry: ReviewNoteEntry): LinkedNoteGroup {
-    const notePath = entry.resolvedPath ?? entry.notePath;
-
-    return {
-      notePath,
-      noteName: entry.noteName,
-      resolvedPath: entry.resolvedPath,
-      needsReview: true,
-      references: entry.references.map(ref => ({
-        heading: '',
-        alias: '',
-        itemTitle: ref.sublabel ? `${ref.label} · ${ref.sublabel}` : ref.label,
-        done: false,
-        linkTarget: notePath,
-        marker: ref.kind === 'quest' ? 'diamond' : 'arrow',
-      })),
-    };
-  }
-
-  function handleSwitchToPreviewTab() {
-    let fallbackPath: string | null | undefined;
-    if (!ui.activeNotePath && previewableEntries.length > 0) {
-      const first = previewableEntries[0];
-      fallbackPath = first.resolvedPath ?? first.notePath;
-    }
-
-    actions.onSetInspectorTab('notes', fallbackPath);
-  }
+  let firstPreviewNotePath = $derived(
+    previewableEntries[0]
+      ? (previewableEntries[0].resolvedPath ?? previewableEntries[0].notePath)
+      : null,
+  );
 
   function handlePreviewClick(event: MouseEvent, entry: ReviewNoteEntry) {
     const linkTarget = entry.resolvedPath ?? entry.notePath;
     if (entry.isHeadingOnly || event.metaKey || event.ctrlKey) {
-      actions.onOpenLink(linkTarget, entry.sourcePath, event.metaKey || event.ctrlKey);
+      host.onOpenLink(linkTarget, entry.sourcePath, event.metaKey || event.ctrlKey);
       return;
     }
 
-    actions.onSelectPreviewNote(linkTarget, null);
-    actions.onSetInspectorTab('notes');
+    controller.previewNote(linkTarget, null);
   }
 
   function handleOpenReviewClick(event: MouseEvent, entry: ReviewNoteEntry) {
     const linkTarget = entry.resolvedPath ?? entry.notePath;
-    actions.onOpenLink(linkTarget, entry.sourcePath, event.metaKey || event.ctrlKey);
+    host.onOpenLink(linkTarget, entry.sourcePath, event.metaKey || event.ctrlKey);
   }
 
   function handlePreviewReferenceJump(group: LinkedNoteGroup, _ref: unknown, refIndex: number) {
@@ -96,41 +56,16 @@
   }
 
   function handleReferenceJump(ref: ReviewNoteReference) {
-    if (ref.kind === 'section') {
-      const found = findSectionById(ui.data, ref.targetId);
-      if (!found) return;
-
-      actions.onExpandTopic(found.topic.id);
-      actions.onSelectTarget({ type: 'section', id: found.section.id }, { resetTab: true });
-      actions.onFocusNode(found.section.x, found.section.y, CAMERA_CONFIG.sectionFocusScale);
-      return;
-    }
-
-    if (ref.kind === 'topic') {
-      const topic = findTopicById(ui.data, ref.targetId);
-      if (!topic) return;
-
-      actions.onSelectTarget({ type: 'topic', id: topic.id }, { resetTab: true });
-      actions.onFocusTopic(topic.id);
-      return;
-    }
-
-    if (ref.kind === 'quest') {
-      const quest = findQuestById(ui.data, ref.targetId);
-      if (!quest) return;
-
-      actions.onSelectTarget({ type: 'quest', id: quest.id }, { resetTab: true });
-      actions.onFocusNode(quest.x, quest.y, CAMERA_CONFIG.questFocusScale);
-    }
+    if (ref.kind === 'section') controller.jumpToSection(ref.targetId);
+    else if (ref.kind === 'topic') controller.jumpToTopic(ref.targetId);
+    else if (ref.kind === 'quest') controller.jumpToQuest(ref.targetId);
   }
 </script>
 
 <div class="cr-drawer-header">
   <div class="flex items-center justify-between gap-2">
-    <button class="cr-back-btn" type="button" onclick={actions.onSelectCore}>
-      ← CORE
-    </button>
-    <DrawerCloseButton onclick={actions.onCloseDrawer} />
+    <button class="cr-back-btn" type="button" onclick={() => controller.selectCore()}>← CORE</button>
+    <DrawerCloseButton />
   </div>
 
   <h2 class="m-0 font-cr-display text-lg font-bold tracking-[0.04em] text-cr-text leading-[1.25] truncate">
@@ -139,11 +74,9 @@
 
   {#if entries.length > 0}
     <InspectorTabs
-      activeTab={ui.inspectorTab}
       roadmapLabel="REVIEW LIST ({entries.length})"
       notesLabel="NOTES ({previewableEntries.length})"
-      onSelectRoadmap={() => actions.onSetInspectorTab('roadmap')}
-      onSelectNotes={handleSwitchToPreviewTab}
+      firstNotePath={firstPreviewNotePath}
     />
   {/if}
 </div>
@@ -159,14 +92,7 @@
     <LinkedNotesPanel
       {linkedNotes}
       sourcePath={activePreviewEntry?.sourcePath ?? ''}
-      activeNotePath={ui.activeNotePath}
-      highlightedHeading={ui.highlightedHeading}
-      reloadVersion={ui.reloadVersion}
-      loadPreview={actions.loadPreview}
-      renderMarkdown={actions.renderMarkdown}
-      onSelectNote={actions.onSelectPreviewNote}
       onSelectReference={handlePreviewReferenceJump}
-      onOpenLink={actions.onOpenLink}
     />
   {:else}
     <div class="flex flex-col gap-2.5">

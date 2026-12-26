@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UiIcon from '../shared/UiIcon.svelte';
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
   interface Props {
@@ -7,52 +8,24 @@
 
   let { onClose }: Props = $props();
 
-  const { ui } = getSkillTreeContext();
-  const isMac =
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const quickJumpKey = isMac ? '⌘K' : 'Ctrl+K';
-  const openNoteKey = isMac ? '⌘↵' : 'Ctrl+↵';
+  const { ui, shortcuts } = getSkillTreeContext();
 
   let statusLegend = $derived([
-    {
-      label: 'In Progress',
-      swatchStyle: 'border-color: var(--cr-accent); background: rgba(var(--cr-accent-rgb), 0.22);',
-      isDashed: false,
-    },
-    {
-      label: 'Completed (100%)',
-      swatchStyle: 'border-color: var(--cr-mint); background: rgba(var(--cr-mint-rgb), 0.22);',
-      isDashed: false,
-    },
-    {
-      label: `Optional (${ui.theme.labels.optionalTag})`,
-      swatchStyle: 'border-color: var(--cr-violet); background: rgba(var(--cr-violet-rgb), 0.2);',
-      isDashed: false,
-    },
-    {
-      label: `Needs Review (${ui.theme.labels.reviewTag})`,
-      swatchStyle: 'border-color: var(--cr-yellow); background: rgba(var(--cr-yellow-rgb), 0.22);',
-      isDashed: false,
-    },
-    {
-      label: 'Not Started',
-      swatchStyle: 'border-color: var(--cr-border-muted); background: var(--cr-bg-surface);',
-      isDashed: false,
-    },
-    {
-      label: `Unmapped (${ui.theme.labels.stubText})`,
-      swatchStyle: 'border-color: var(--cr-border-muted); background: transparent;',
-      isDashed: true,
-    },
+    { label: 'In Progress', border: 'var(--cr-accent)', bg: 'rgba(var(--cr-accent-rgb), 0.22)', isDashed: false },
+    { label: 'Completed (100%)', border: 'var(--cr-mint)', bg: 'rgba(var(--cr-mint-rgb), 0.22)', isDashed: false },
+    { label: `Optional (${ui.theme.labels.optionalTag})`, border: 'var(--cr-violet)', bg: 'rgba(var(--cr-violet-rgb), 0.2)', isDashed: false },
+    { label: `Needs Review (${ui.theme.labels.reviewTag})`, border: 'var(--cr-yellow)', bg: 'rgba(var(--cr-yellow-rgb), 0.22)', isDashed: false },
+    { label: 'Not Started', border: 'var(--cr-border-muted)', bg: 'var(--cr-bg-surface)', isDashed: false },
+    { label: `Unmapped (${ui.theme.labels.stubText})`, border: 'var(--cr-border-muted)', bg: 'transparent', isDashed: true },
   ]);
 
-  const shortcutItems = [
-    { keys: [quickJumpKey, '/'], desc: 'Quick jump' },
+  let shortcutItems = $derived([
+    { keys: [shortcuts.quickJumpKey, '/'], desc: 'Quick jump' },
     { keys: ['Tab'], desc: 'Switch search filter' },
-    { keys: [openNoteKey], desc: 'Preview matched note' },
+    { keys: [shortcuts.previewNoteKey], desc: 'Preview matched note' },
     { keys: ['Esc'], desc: 'Clear focus / close' },
     { keys: ['Drag', 'Scroll'], desc: 'Pan & zoom' },
-  ];
+  ]);
 </script>
 
 <div
@@ -74,19 +47,7 @@
           aria-label="Close legend"
           onclick={onClose}
         >
-          <svg
-            viewBox="0 0 24 24"
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+          <UiIcon name="close" className="w-3.5 h-3.5" strokeWidth={2.2} />
         </button>
       </div>
 
@@ -100,10 +61,11 @@
               <li class="flex items-center gap-2 font-cr-mono text-[11px] text-cr-secondary">
                 <span
                   class={[
-                    'w-3 h-3 rounded-[2px] border shrink-0',
+                    'cr-legend-swatch w-3 h-3 rounded-[2px] border shrink-0',
                     item.isDashed && 'border-dashed',
                   ]}
-                  style={item.swatchStyle}
+                  style:--cr-swatch-border={item.border}
+                  style:--cr-swatch-bg={item.bg}
                   aria-hidden="true"
                 ></span>
                 <span>{item.label}</span>
@@ -117,16 +79,7 @@
               <span>Active Side Quest</span>
             </li>
             <li class="flex items-center gap-2 font-cr-mono text-[11px] text-cr-secondary">
-              <svg
-                viewBox="0 0 16 16"
-                class="w-3 h-3 text-cr-mint shrink-0"
-                fill="rgba(158, 206, 106, 0.22)"
-                stroke="currentColor"
-                stroke-width="1.6"
-                aria-hidden="true"
-              >
-                <polygon points="8,1.5 14,4.8 14,11.2 8,14.5 2,11.2 2,4.8" />
-              </svg>
+              <UiIcon name="hexagon" className="w-3 h-3 text-cr-mint shrink-0" />
               <span>Completed Quest</span>
             </li>
           </ul>
@@ -155,3 +108,10 @@
     </div>
   </div>
 </div>
+
+<style>
+  .cr-legend-swatch {
+    border-color: var(--cr-swatch-border);
+    background: var(--cr-swatch-bg);
+  }
+</style>

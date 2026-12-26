@@ -2,33 +2,22 @@
   import { CENTER_ICON_SVG } from '../../config/topic-icons.ts';
   import { getOverallStats } from '../../model/get-roadmap-stats.ts';
 
-  import SvgArtwork from '../components/SvgArtwork.svelte';
+  import FolderPicker from '../folder-picker/FolderPicker.svelte';
+  import SvgArtwork from '../shared/SvgArtwork.svelte';
+  import UiIcon from '../shared/UiIcon.svelte';
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
-  import FolderPicker from './FolderPicker.svelte';
-  import HudDrawerToggle from './HudDrawerToggle.svelte';
   import HudFilterButton from './HudFilterButton.svelte';
+  import HudIconButton from './HudIconButton.svelte';
   import HudSearchTrigger from './HudSearchTrigger.svelte';
 
   interface Props {
     hasActiveRoadmap: boolean;
-    onFolderMenuOpenChange?: (isOpen: boolean) => void;
-    folderOpenSignal?: number;
-    folderCloseSignal?: number;
-    isQuickJumpOpen?: boolean;
-    onOpenQuickJump: () => void;
   }
 
-  let {
-    hasActiveRoadmap,
-    onFolderMenuOpenChange,
-    folderOpenSignal = 0,
-    folderCloseSignal = 0,
-    isQuickJumpOpen = false,
-    onOpenQuickJump,
-  }: Props = $props();
+  let { hasActiveRoadmap }: Props = $props();
 
-  const { ui, actions } = getSkillTreeContext();
+  const { ui, controller } = getSkillTreeContext();
 
   let stats = $derived(getOverallStats(ui.data));
   let isReviewActive = $derived(ui.highlightMode.kind === 'review');
@@ -40,11 +29,6 @@
       ui.isDrawerOpen &&
       ui.highlightMode.kind === 'none',
   );
-
-  function handleToggleDrawer() {
-    if (ui.isDrawerOpen) actions.onCloseDrawer();
-    else actions.onOpenDrawer();
-  }
 </script>
 
 <header
@@ -52,31 +36,23 @@
 >
   <div class="cr-hud-bar">
     <div class="cr-hud-left flex items-center gap-2.5 min-w-0">
-      <span class={['cr-chamfer-wrap cr-core-wrap shrink-0', isCoreSelected && 'is-active']}>
-        <button
-          class={[
-            'cr-chamfer-btn cr-core-btn w-9 h-9 p-1.5 flex items-center justify-center cursor-pointer shrink-0',
-            isCoreSelected && 'is-active',
-          ]}
-          type="button"
-          title={hasActiveRoadmap ? 'Core Overview (clear selection)' : 'Nexus Roadmap'}
-          aria-label={hasActiveRoadmap ? 'Core Overview (clear selection)' : 'Nexus Roadmap'}
-          aria-pressed={isCoreSelected}
-          onclick={actions.onSelectCore}
-        >
-          <SvgArtwork innerSvg={CENTER_ICON_SVG} />
-        </button>
-      </span>
+      <HudIconButton
+        title={hasActiveRoadmap ? 'Core Overview (clear selection)' : 'Nexus Roadmap'}
+        isActive={isCoreSelected}
+        paddingClass="p-1.5"
+        onclick={() => controller.selectCore()}
+      >
+        <SvgArtwork innerSvg={CENTER_ICON_SVG} />
+      </HudIconButton>
 
-      <FolderPicker
-        onOpenChange={onFolderMenuOpenChange}
-        openSignal={folderOpenSignal}
-        closeSignal={folderCloseSignal}
-      />
+      <FolderPicker />
     </div>
 
     {#if hasActiveRoadmap}
-      <HudSearchTrigger isOpen={isQuickJumpOpen} onOpen={onOpenQuickJump} />
+      <HudSearchTrigger
+        isOpen={ui.activeOverlay === 'quick-jump'}
+        onOpen={() => controller.openOverlay('quick-jump')}
+      />
 
       <div class="cr-hud-right flex items-center gap-2.5 shrink-0">
         {#if showReviewButton}
@@ -89,7 +65,7 @@
             title={isReviewActive
               ? 'Clear review filter'
               : 'Highlight review notes & open Reviews log'}
-            onclick={actions.onToggleReviewFilter}
+            onclick={() => controller.toggleReviewFilter()}
           />
         {/if}
 
@@ -103,12 +79,19 @@
           title={isQuestsActive
             ? 'Clear Side Quests filter'
             : 'Highlight Outer Orbit & open Side Quests'}
-          onclick={actions.onOpenSideQuestsLog}
+          onclick={() => controller.toggleSideQuestsLog()}
         />
 
         <span class="cr-hud-divider w-px h-5 bg-cr-border/80 shrink-0" aria-hidden="true"></span>
 
-        <HudDrawerToggle isOpen={ui.isDrawerOpen} onToggle={handleToggleDrawer} />
+        <HudIconButton
+          title={ui.isDrawerOpen ? 'Hide Inspector' : 'Show Inspector'}
+          isActive={ui.isDrawerOpen}
+          ariaMode="expanded"
+          onclick={() => controller.toggleDrawer()}
+        >
+          <UiIcon name="panel-right" className="w-[17px] h-[17px]" filled={ui.isDrawerOpen} />
+        </HudIconButton>
       </div>
     {/if}
   </div>
@@ -123,10 +106,7 @@
     gap: 10px;
     padding: 10px 16px;
   }
-
-  .cr-hud-left {
-    flex: 0 1 auto;
-  }
+  .cr-hud-left { flex: 0 1 auto; }
 
   @container hud (min-width: 1080px) {
     .cr-hud-bar {
@@ -135,75 +115,19 @@
       align-items: center;
       gap: 12px;
     }
-
-    .cr-hud-left {
-      justify-self: start;
-    }
-
-    .cr-hud-right {
-      justify-self: end;
-    }
+    .cr-hud-left { justify-self: start; }
+    .cr-hud-right { justify-self: end; }
   }
-
   @container hud (max-width: 859px) {
-    .cr-hud-bar {
-      gap: 8px;
-      padding: 10px 12px;
-    }
-
-    .cr-hud-left,
-    .cr-hud-right {
-      gap: 8px;
-    }
+    .cr-hud-bar { gap: 8px; padding: 10px 12px; }
+    .cr-hud-left, .cr-hud-right { gap: 8px; }
   }
-
   @container hud (max-width: 639px) {
-    .cr-hud-bar {
-      gap: 6px;
-      padding: 8px 10px;
-    }
-
-    .cr-hud-left {
-      flex: 1 1 auto;
-      gap: 6px;
-    }
-
-    .cr-hud-right {
-      gap: 6px;
-    }
+    .cr-hud-bar { gap: 6px; padding: 8px 10px; }
+    .cr-hud-left { flex: 1 1 auto; gap: 6px; }
+    .cr-hud-right { gap: 6px; }
   }
-
   @container hud (max-width: 459px) {
-    .cr-hud-divider {
-      display: none;
-    }
-  }
-
-  .cr-core-wrap:hover {
-    filter: drop-shadow(0 0 8px rgba(var(--cr-accent-rgb), 0.22));
-  }
-
-  .cr-core-btn {
-    --cr-chamfer-border: var(--cr-border);
-    --cr-chamfer-bg: var(--cr-bg-surface);
-    color: var(--cr-text-secondary);
-  }
-
-  .cr-core-btn:hover {
-    --cr-chamfer-border: var(--cr-accent);
-    --cr-chamfer-bg: var(--cr-bg-surface-hover);
-    color: var(--cr-accent);
-  }
-
-  .cr-core-btn.is-active {
-    --cr-chamfer-border: rgba(var(--cr-accent-rgb), 0.6);
-    --cr-chamfer-bg: color-mix(in srgb, var(--cr-accent) 11%, var(--cr-bg-drawer));
-    color: var(--cr-accent);
-  }
-
-  .cr-core-btn.is-active:hover {
-    --cr-chamfer-border: var(--cr-accent);
-    --cr-chamfer-bg: color-mix(in srgb, var(--cr-accent) 18%, var(--cr-bg-drawer));
-    color: var(--cr-text-bright);
+    .cr-hud-divider { display: none; }
   }
 </style>

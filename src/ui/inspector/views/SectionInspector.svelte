@@ -2,14 +2,13 @@
   import { getSectionStats } from '../../../model/get-roadmap-stats.ts';
   import type { RoadmapSection, RoadmapTopic } from '../../../model/roadmap-types.ts';
 
-  import DrawerCloseButton from '../../components/DrawerCloseButton.svelte';
-  import InspectorTabs from '../../components/InspectorTabs.svelte';
-  import MiniProgressBar from '../../components/MiniProgressBar.svelte';
-  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
+  import MiniProgressBar from '../../shared/MiniProgressBar.svelte';
+  import OpenInObsidianButton from '../../shared/OpenInObsidianButton.svelte';
   import { getSkillTreeContext } from '../../state/ui-context.ts';
-
-  import ChecklistItems from '../panels/ChecklistItems.svelte';
-  import LinkedNotesPanel from '../panels/LinkedNotesPanel.svelte';
+  import ChecklistItems from '../checklist/ChecklistItems.svelte';
+  import DrawerCloseButton from '../DrawerCloseButton.svelte';
+  import InspectorTabs from '../InspectorTabs.svelte';
+  import LinkedNotesPanel from '../note-preview/LinkedNotesPanel.svelte';
 
   interface Props {
     topic: RoadmapTopic;
@@ -18,7 +17,7 @@
 
   let { topic, section }: Props = $props();
 
-  const { ui, actions } = getSkillTreeContext();
+  const { ui, host } = getSkillTreeContext();
 
   let stats = $derived(getSectionStats(section));
   let isReq = $derived(section.priority === 'required');
@@ -32,24 +31,11 @@
   );
 
   function handleOpenSection(event: MouseEvent) {
-    actions.onOpenLink(
+    host.onOpenLink(
       `${section.sourcePath}#${section.rawHeading}`,
       section.sourcePath,
       event.metaKey || event.ctrlKey,
     );
-  }
-
-  function handleSwitchToNotes() {
-    const fallbackPath =
-      !ui.activeNotePath && section.linkedNotes.length > 0
-        ? section.linkedNotes[0].notePath
-        : undefined;
-    actions.onSetInspectorTab('notes', fallbackPath);
-  }
-
-  function handlePreviewFromChip(notePath: string, heading: string) {
-    actions.onSelectPreviewNote(notePath || null, heading || null);
-    actions.onSetInspectorTab('notes');
   }
 </script>
 
@@ -60,7 +46,7 @@
         <button
           class="cr-back-btn truncate"
           type="button"
-          onclick={() => actions.onSelectTarget({ type: 'topic', id: topic.id })}
+          onclick={() => host.onSelectTarget({ type: 'topic', id: topic.id })}
         >
           ← {topic.label}
         </button>
@@ -88,7 +74,7 @@
         targetLabel="section"
         onclick={handleOpenSection}
       />
-      <DrawerCloseButton onclick={actions.onCloseDrawer} />
+      <DrawerCloseButton />
     </div>
   </div>
 
@@ -97,7 +83,7 @@
       <span>
         {stats.isEmpty ? 'UNMAPPED STUB' : `${stats.done}/${stats.total} DONE · READ-ONLY`}
       </span>
-      <span style="color: {statusTheme.art};">
+      <span class="cr-section-pct" style:--cr-tone={statusTheme.art}>
         {stats.isEmpty ? ui.theme.labels.stubText : `${Math.round(stats.pct * 100)}%`}
       </span>
     </div>
@@ -105,11 +91,9 @@
   </div>
 
   <InspectorTabs
-    activeTab={ui.inspectorTab}
     roadmapLabel="ROADMAP ({section.items.length})"
     notesLabel="NOTES ({section.linkedNotes.length})"
-    onSelectRoadmap={() => actions.onSetInspectorTab('roadmap')}
-    onSelectNotes={handleSwitchToNotes}
+    firstNotePath={section.linkedNotes[0]?.notePath}
   />
 </div>
 
@@ -119,22 +103,14 @@
       items={section.items}
       scopeId={section.id}
       sourcePath={section.sourcePath}
-      expandedDenseItems={ui.expandedDenseItems}
-      onToggleDenseItem={actions.onToggleDenseItem}
-      onPreviewNote={handlePreviewFromChip}
-      onOpenLink={actions.onOpenLink}
     />
   {:else}
-    <LinkedNotesPanel
-      linkedNotes={section.linkedNotes}
-      sourcePath={section.sourcePath}
-      activeNotePath={ui.activeNotePath}
-      highlightedHeading={ui.highlightedHeading}
-      reloadVersion={ui.reloadVersion}
-      loadPreview={actions.loadPreview}
-      renderMarkdown={actions.renderMarkdown}
-      onSelectNote={actions.onSelectPreviewNote}
-      onOpenLink={actions.onOpenLink}
-    />
+    <LinkedNotesPanel linkedNotes={section.linkedNotes} sourcePath={section.sourcePath} />
   {/if}
 </div>
+
+<style>
+  .cr-section-pct {
+    color: var(--cr-tone);
+  }
+</style>
