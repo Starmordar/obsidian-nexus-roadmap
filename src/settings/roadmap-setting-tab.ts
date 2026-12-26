@@ -82,7 +82,6 @@ class RoadmapSettingTab extends PluginSettingTab {
         slider
           .setLimits(1, 25, 1)
           .setValue(this.plugin.settings.scrollZoomStep)
-          .setDynamicTooltip()
           .onChange(async value => {
             this.plugin.settings.scrollZoomStep = value;
             await this.plugin.saveSettings();
@@ -95,12 +94,10 @@ class RoadmapSettingTab extends PluginSettingTab {
         'Automatically collapse Obsidian’s left sidebar while the Nexus Roadmap tab is active, and restore it when switching back to another note.',
       )
       .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.autoCollapseLeftSidebar)
-          .onChange(async value => {
-            this.plugin.settings.autoCollapseLeftSidebar = value;
-            await this.plugin.saveSettings();
-          }),
+        toggle.setValue(this.plugin.settings.autoCollapseLeftSidebar).onChange(async value => {
+          this.plugin.settings.autoCollapseLeftSidebar = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     new Setting(containerEl)
@@ -109,12 +106,10 @@ class RoadmapSettingTab extends PluginSettingTab {
         'Automatically collapse Obsidian’s right sidebar while the Nexus Roadmap tab is active, and restore it when switching back to another note.',
       )
       .addToggle(toggle =>
-        toggle
-          .setValue(this.plugin.settings.autoCollapseRightSidebar)
-          .onChange(async value => {
-            this.plugin.settings.autoCollapseRightSidebar = value;
-            await this.plugin.saveSettings();
-          }),
+        toggle.setValue(this.plugin.settings.autoCollapseRightSidebar).onChange(async value => {
+          this.plugin.settings.autoCollapseRightSidebar = value;
+          await this.plugin.saveSettings();
+        }),
       );
 
     const availableThemes = getAvailableThemes();
@@ -139,7 +134,9 @@ class RoadmapSettingTab extends PluginSettingTab {
   private renderVisibilitySection(containerEl: HTMLElement): void {
     const activeKey = normalizeBasePathKey(this.plugin.settings.roadmapBasePath);
     const activeName = activeKey ? getGraphDisplayName(activeKey) : 'No roadmap selected';
-    const activeOverrides = activeKey ? this.plugin.settings.folderVisibility[activeKey] : undefined;
+    const activeOverrides = activeKey
+      ? this.plugin.settings.folderVisibility[activeKey]
+      : undefined;
     const hiddenCount = activeOverrides?.hidden.length ?? 0;
     const shownCount = activeOverrides?.shown.length ?? 0;
 
@@ -166,11 +163,13 @@ class RoadmapSettingTab extends PluginSettingTab {
   private renderResetControl(containerEl: HTMLElement): void {
     new Setting(containerEl)
       .setName('Reset to defaults')
-      .setDesc('Restore default root folder, filenames, zoom step, and clear all visibility overrides.')
+      .setDesc(
+        'Restore default root folder, filenames, zoom step, and clear all visibility overrides.',
+      )
       .addButton(btn =>
         btn
           .setButtonText('Reset defaults')
-          .setWarning()
+          .setClass('mod-warning')
           .onClick(async () => {
             this.plugin.settings = {
               ...DEFAULT_SETTINGS,

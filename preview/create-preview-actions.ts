@@ -128,7 +128,7 @@ function createPreviewActions({
       });
     },
     onOpenLink: (linkTarget, sourcePath, newLeaf) => {
-      console.info('[preview] openLinkText', { linkTarget, sourcePath, newLeaf });
+      console.debug('[preview] openLinkText', { linkTarget, sourcePath, newLeaf });
       showPreviewToast(`Open in Obsidian: ${linkTarget}`);
     },
     onSetInspectorTab: (tab: InspectorTab, activeNotePath?: string | null) => {

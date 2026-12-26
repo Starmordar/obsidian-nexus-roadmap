@@ -23,8 +23,7 @@ const ENV_FILE_PATH = path.resolve(process.cwd(), '.env');
 const cliArgs = parseCliArgs(process.argv.slice(2));
 const initialEnv = readDotEnvFile(ENV_FILE_PATH);
 const port =
-  cliArgs.port ??
-  (Number(process.env.PREVIEW_PORT || initialEnv.PREVIEW_PORT) || DEFAULT_PORT);
+  cliArgs.port ?? (Number(process.env.PREVIEW_PORT || initialEnv.PREVIEW_PORT) || DEFAULT_PORT);
 
 const bundleState = {
   js: '',
@@ -101,7 +100,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, HOST, () => {
-  console.log(`\n[preview] Nexus Roadmap preview running at http://${HOST}:${port}`);
+  process.stdout.write(`\n[preview] Nexus Roadmap preview running at http://${HOST}:${port}\n`);
   logActiveVault('startup');
 });
 
@@ -288,7 +287,7 @@ function logActiveVault(reason) {
       console.error(`[preview] ${readError}`);
       return;
     }
-    console.log(`[preview] Reading vault (read-only): ${vaultRootDir}`);
+    process.stdout.write(`[preview] Reading vault (read-only): ${vaultRootDir}\n`);
   } else if (rawVaultPath) {
     console.warn(`[preview] Configured vault path does not exist: ${vaultRootDir}`);
   } else {

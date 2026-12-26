@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { formatMarkdownInline } from '../../../format/format-markdown-html.ts';
   import type { ParsedBullet, ParsedWikilink } from '../../../model/roadmap-types.ts';
 
   import EmptyStateBox from '../../components/EmptyStateBox.svelte';
+  import InlineMarkdown from '../../components/InlineMarkdown.svelte';
   import WikilinkChip from '../../components/WikilinkChip.svelte';
 
   interface Props {
@@ -70,9 +70,7 @@
           <span
             class={[
               'pointer-events-none mt-0.5 w-4 h-4 rounded-full inline-flex items-center justify-center shrink-0',
-              item.done
-                ? 'bg-cr-mint/14 text-cr-mint'
-                : 'text-cr-border-muted',
+              item.done ? 'bg-cr-mint/14 text-cr-mint' : 'text-cr-border-muted',
             ]}
             aria-hidden="true"
           >
@@ -116,7 +114,7 @@
                     item.done ? 'text-cr-text' : 'text-cr-secondary',
                   ]}
                 >
-                  {@html formatMarkdownInline(item.title)}
+                  <InlineMarkdown text={item.title} />
                 </span>
               </div>
 
@@ -132,8 +130,10 @@
             </div>
 
             {#if item.isDense && isExpanded}
-              <p class="text-xs text-cr-secondary leading-[1.55] mt-2 mb-0 pt-2 border-t border-cr-border">
-                {@html formatMarkdownInline(item.details)}
+              <p
+                class="text-xs text-cr-secondary leading-[1.55] mt-2 mb-0 pt-2 border-t border-cr-border"
+              >
+                <InlineMarkdown text={item.details} />
               </p>
             {/if}
 

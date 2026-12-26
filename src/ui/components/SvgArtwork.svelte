@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { createSvgArtworkAttachment } from './mount-svg-artwork.ts';
+
   interface Props {
     innerSvg: string;
     viewBox?: string;
@@ -8,4 +10,4 @@
   let { innerSvg, viewBox = '0 0 100 100', className = 'w-full h-full block' }: Props = $props();
 </script>
 
-<svg {viewBox} class={className}>{@html innerSvg}</svg>
+<svg {@attach createSvgArtworkAttachment(innerSvg)} {viewBox} class={className}></svg>

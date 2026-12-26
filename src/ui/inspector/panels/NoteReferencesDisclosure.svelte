@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { formatMarkdownInline } from '../../../format/format-markdown-html.ts';
   import type { LinkedNoteReference } from '../../../model/roadmap-types.ts';
   import { slugify } from '../../../parser/parse-wikilink.ts';
+
+  import InlineMarkdown from '../../components/InlineMarkdown.svelte';
 
   interface Props {
     references: LinkedNoteReference[];
@@ -25,7 +26,9 @@
   let referenceRows = $derived(
     references.map((ref, idx) => {
       const refText = ref.heading || ref.alias || ref.itemTitle;
-      const isHighlighted = Boolean(activeSlug && ref.heading && slugify(ref.heading) === activeSlug);
+      const isHighlighted = Boolean(
+        activeSlug && ref.heading && slugify(ref.heading) === activeSlug,
+      );
       return { key: `${ref.linkTarget}:${idx}`, ref, idx, refText, isHighlighted };
     }),
   );
@@ -38,7 +41,9 @@
     aria-expanded={isOpen}
     onclick={onToggle}
   >
-    <span class="flex items-center gap-1.5 min-w-0 font-cr-mono text-[10.5px] tracking-[0.08em] uppercase text-cr-secondary">
+    <span
+      class="flex items-center gap-1.5 min-w-0 font-cr-mono text-[10.5px] tracking-[0.08em] uppercase text-cr-secondary"
+    >
       <span class="text-cr-accent font-semibold shrink-0">{label} ({references.length})</span>
       {#if highlightedHeading && !isOpen}
         <span class="text-cr-muted normal-case tracking-normal truncate">
@@ -76,17 +81,13 @@
           <span
             class={[
               'shrink-0 text-[11px] leading-none',
-              ref.marker
-                ? 'text-cr-yellow'
-                : ref.done
-                  ? 'text-cr-mint'
-                  : 'text-cr-muted',
+              ref.marker ? 'text-cr-yellow' : ref.done ? 'text-cr-mint' : 'text-cr-muted',
             ]}
             aria-hidden="true"
           >
             {ref.marker === 'diamond' ? '◆' : ref.marker === 'arrow' ? '→' : ref.done ? '✓' : '○'}
           </span>
-          <span class="truncate">{@html formatMarkdownInline(refText)}</span>
+          <span class="truncate"><InlineMarkdown text={refText} /></span>
         </button>
       {/each}
     </div>

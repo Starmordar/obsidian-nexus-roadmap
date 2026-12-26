@@ -5,10 +5,7 @@ import './styles/fonts.css';
 import './styles/base.css';
 import './styles/tailwind.css';
 
-import {
-  DEFAULT_SETTINGS,
-  SKILL_TREE_VIEW_TYPE,
-} from './config/plugin-config.ts';
+import { DEFAULT_SETTINGS, SKILL_TREE_VIEW_TYPE } from './config/plugin-config.ts';
 import { RIBBON_ICON_ID, RIBBON_ICON_SVG } from './config/topic-icons.ts';
 import type { RoadmapPluginHost, RoadmapPluginSettings } from './model/roadmap-types.ts';
 import { normalizeFolderVisibility } from './model/topic-visibility.ts';
@@ -28,10 +25,7 @@ class NexusRoadmapPlugin extends Plugin implements RoadmapPluginHost {
     // Register Swordfish II icon for the Obsidian sidebar ribbon & tab header
     addIcon(RIBBON_ICON_ID, RIBBON_ICON_SVG);
 
-    this.registerView(
-      SKILL_TREE_VIEW_TYPE,
-      (leaf: WorkspaceLeaf) => new SkillTreeView(leaf, this),
-    );
+    this.registerView(SKILL_TREE_VIEW_TYPE, (leaf: WorkspaceLeaf) => new SkillTreeView(leaf, this));
 
     this.addRibbonIcon(RIBBON_ICON_ID, 'Open Nexus Roadmap', () => {
       void this.activateView();
@@ -65,7 +59,7 @@ class NexusRoadmapPlugin extends Plugin implements RoadmapPluginHost {
       });
     }
 
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
   }
 
   async loadSettings(): Promise<void> {

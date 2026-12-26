@@ -27,18 +27,16 @@
   const { ui, actions } = getSkillTreeContext();
 
   let drawerEl: HTMLElement | undefined = $state();
-  let preferredWidth = $state(DRAWER_RESIZE_CONFIG.defaultWidth);
+  let preferredWidth = $derived(
+    Math.max(
+      DRAWER_RESIZE_CONFIG.minWidth,
+      Math.round(ui.drawerWidth || DRAWER_RESIZE_CONFIG.defaultWidth),
+    ),
+  );
   let dragWidth = $state<number | null>(null);
   let workspaceWidth = $state(0);
   let hasManualWidth = $state(false);
   let activeResizeCleanup: (() => void) | null = null;
-
-  $effect(() => {
-    preferredWidth = Math.max(
-      DRAWER_RESIZE_CONFIG.minWidth,
-      Math.round(ui.drawerWidth || DRAWER_RESIZE_CONFIG.defaultWidth),
-    );
-  });
 
   $effect(() => {
     if (!rootEl) return;
@@ -63,19 +61,13 @@
   });
 
   let resolvedTopic = $derived(
-    ui.selectedTarget.type === 'topic'
-      ? findTopicById(ui.data, ui.selectedTarget.id)
-      : null,
+    ui.selectedTarget.type === 'topic' ? findTopicById(ui.data, ui.selectedTarget.id) : null,
   );
   let resolvedSection = $derived(
-    ui.selectedTarget.type === 'section'
-      ? findSectionById(ui.data, ui.selectedTarget.id)
-      : null,
+    ui.selectedTarget.type === 'section' ? findSectionById(ui.data, ui.selectedTarget.id) : null,
   );
   let resolvedQuest = $derived(
-    ui.selectedTarget.type === 'quest'
-      ? findQuestById(ui.data, ui.selectedTarget.id)
-      : null,
+    ui.selectedTarget.type === 'quest' ? findQuestById(ui.data, ui.selectedTarget.id) : null,
   );
 
   function clampResponsiveWidth(
@@ -190,14 +182,16 @@
 
 <style>
   .cr-drawer-resizer::after {
-    content: "";
+    content: '';
     position: absolute;
     top: 0;
     bottom: 0;
     left: 3px;
     width: 2px;
     background: transparent;
-    transition: background-color 0.14s ease, box-shadow 0.14s ease;
+    transition:
+      background-color 0.14s ease,
+      box-shadow 0.14s ease;
   }
 
   .cr-drawer-grip {
@@ -208,7 +202,11 @@
     border-radius: 2px;
     background: var(--cr-border-muted);
     opacity: 0.72;
-    transition: background-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, height 0.14s ease;
+    transition:
+      background-color 0.14s ease,
+      box-shadow 0.14s ease,
+      opacity 0.14s ease,
+      height 0.14s ease;
   }
 
   .cr-drawer-resizer:hover .cr-drawer-grip,

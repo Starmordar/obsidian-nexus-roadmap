@@ -8,6 +8,9 @@
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "test": "node --env-file-if-exists=.env --test tests/*.test.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "preview": "node preview/server.mjs"
   },
   "devDependencies": {
@@ -16,11 +19,16 @@
     "@fontsource/chakra-petch": "^6.0.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.0.0",
-    "builtin-modules": "^5.0.0",
     "esbuild": "^0.25.0",
     "esbuild-svelte": "^0.9.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "eslint-plugin-svelte": "^3.24.1",
     "obsidian": "latest",
     "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.63.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.8.0"

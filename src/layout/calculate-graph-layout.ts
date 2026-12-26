@@ -27,10 +27,7 @@ import { DEFAULT_THEME } from '../theme/theme-registry.ts';
 import type { GraphTheme } from '../theme/theme-types.ts';
 
 import { buildTopicBusTraces } from './build-topic-bus-traces.ts';
-import {
-  resolveSectionOverlaps,
-  resolveTopicHubOverlaps,
-} from './resolve-layout-overlaps.ts';
+import { resolveSectionOverlaps, resolveTopicHubOverlaps } from './resolve-layout-overlaps.ts';
 
 interface TopicBusPlan {
   isVertical: boolean;
@@ -54,7 +51,7 @@ function computeTopicSizeScore(topic: RoadmapTopic): number {
  */
 function calculateGraphLayout(
   data: VaultRoadmapData,
-  collapsedTopics: Set<string> = new Set(),
+  collapsedTopics = new Set<string>(),
   theme: GraphTheme = DEFAULT_THEME,
 ): ComputedLayoutMetrics {
   const { topics, sideQuests } = data;
@@ -96,10 +93,7 @@ function calculateGraphLayout(
     topic.busJunctions = junctions;
   }
 
-  const outerOrbitR = Math.max(
-    DEFAULT_OUTER_ORBIT_R,
-    Math.ceil((maxSectionR + 230) / 20) * 20,
-  );
+  const outerOrbitR = Math.max(DEFAULT_OUTER_ORBIT_R, Math.ceil((maxSectionR + 230) / 20) * 20);
   const completedRimR = outerOrbitR;
 
   placeSideQuests({ sideQuests, outerOrbitR });
@@ -341,9 +335,7 @@ function placeSideQuests({
 
   orderedQuests.forEach((quest, idx) => {
     const angle =
-      count === 1
-        ? -Math.PI * 0.22
-        : -Math.PI / 2 + ((idx + 0.5) / count) * Math.PI * 2;
+      count === 1 ? -Math.PI * 0.22 : -Math.PI / 2 + ((idx + 0.5) / count) * Math.PI * 2;
     quest.x = Math.round(Math.cos(angle) * outerOrbitR);
     quest.y = Math.round(Math.sin(angle) * outerOrbitR);
   });

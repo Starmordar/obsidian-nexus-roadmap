@@ -34,7 +34,6 @@
   }: Props = $props();
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
   bind:this={listEl}
   id={listboxId}
@@ -54,11 +53,15 @@
   {:else}
     {#each results as result, idx (`${result.entry.kind}:${result.entry.id}`)}
       {#if showGroupHeaders && idx === 0 && result.entry.kind === 'topic'}
-        <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1 px-2.5 pb-0.5 uppercase">
+        <div
+          class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1 px-2.5 pb-0.5 uppercase"
+        >
           DOMAINS ({topicCount})
         </div>
       {:else if showGroupHeaders && idx === firstQuestIndex}
-        <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-2.5 px-2.5 pb-0.5 uppercase border-t border-cr-border/60 mt-1">
+        <div
+          class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-2.5 px-2.5 pb-0.5 uppercase border-t border-cr-border/60 mt-1"
+        >
           SIDE QUESTS ({questCount})
         </div>
       {/if}

@@ -1,4 +1,6 @@
-import { escapeHtml, formatMarkdownInline } from '../src/format/format-markdown-html.ts';
+import { tokenizeMarkdownInline } from '../src/format/format-markdown-html.ts';
+
+const RICH_LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g;
 
 /**
  * Lightweight browser-only stand-in for Obsidian's MarkdownRenderer.render.
@@ -12,17 +14,26 @@ function renderPreviewMarkdown({
   markdown: string;
   containerEl: HTMLElement;
 }): void {
+  const doc = containerEl.ownerDocument;
+  const fragment = doc.createDocumentFragment();
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-  const htmlParts: string[] = [];
+
   let inCodeBlock = false;
   let codeLines: string[] = [];
-  let inList = false;
+  let activeList: HTMLUListElement | null = null;
 
-  const closeList = () => {
-    if (!inList) return;
-    htmlParts.push('</ul>');
-    inList = false;
-  };
+  function closeList(): void {
+    activeList = null;
+  }
+
+  function ensureList(): HTMLUListElement {
+    if (!activeList) {
+      activeList = doc.createElement('ul');
+      fragment.appendChild(activeList);
+    }
+
+    return activeList;
+  }
 
   for (const line of lines) {
     if (/^\s*```/.test(line)) {
@@ -31,7 +42,7 @@ function renderPreviewMarkdown({
         inCodeBlock = true;
         codeLines = [];
       } else {
-        htmlParts.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+        fragment.appendChild(createCodeBlockEl(doc, codeLines));
         inCodeBlock = false;
       }
       continue;
@@ -53,72 +64,130 @@ function renderPreviewMarkdown({
       closeList();
       const level = headingMatch[1].length;
       const rawTitle = headingMatch[2].trim();
-      htmlParts.push(
-        `<h${level} data-heading="${escapeHtml(rawTitle)}">${formatRichInline(rawTitle)}</h${level}>`,
-      );
+      const headingEl = doc.createElement(`h${level}`);
+      headingEl.dataset.heading = rawTitle;
+      appendRichInline(doc, headingEl, rawTitle);
+      fragment.appendChild(headingEl);
       continue;
     }
 
     if (/^[-*_]{3,}$/.test(trimmed)) {
       closeList();
-      htmlParts.push('<hr />');
+      fragment.appendChild(doc.createElement('hr'));
       continue;
     }
 
     if (trimmed.startsWith('>')) {
       closeList();
-      const body = trimmed.replace(/^>\s?/, '');
-      htmlParts.push(`<blockquote>${formatRichInline(body)}</blockquote>`);
+      const quoteEl = doc.createElement('blockquote');
+      appendRichInline(doc, quoteEl, trimmed.replace(/^>\s?/, ''));
+      fragment.appendChild(quoteEl);
       continue;
     }
 
     const taskMatch = trimmed.match(/^[-*]\s+\[([ xX])\]\s*(.*)$/);
     if (taskMatch) {
-      if (!inList) {
-        htmlParts.push('<ul>');
-        inList = true;
-      }
-      const checkedAttr = taskMatch[1].toLowerCase() === 'x' ? ' checked' : '';
-      htmlParts.push(
-        `<li><input type="checkbox" disabled${checkedAttr} /> ${formatRichInline(taskMatch[2])}</li>`,
-      );
+      const list = ensureList();
+      const li = doc.createElement('li');
+      const checkbox = doc.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.disabled = true;
+      checkbox.checked = taskMatch[1].toLowerCase() === 'x';
+      li.appendChild(checkbox);
+      li.appendChild(doc.createTextNode(' '));
+      appendRichInline(doc, li, taskMatch[2]);
+      list.appendChild(li);
       continue;
     }
 
     const bulletMatch = trimmed.match(/^[-*+]\s+(.+)$/);
     if (bulletMatch) {
-      if (!inList) {
-        htmlParts.push('<ul>');
-        inList = true;
-      }
-      htmlParts.push(`<li>${formatRichInline(bulletMatch[1])}</li>`);
+      const list = ensureList();
+      const li = doc.createElement('li');
+      appendRichInline(doc, li, bulletMatch[1]);
+      list.appendChild(li);
       continue;
     }
 
     closeList();
-    htmlParts.push(`<p>${formatRichInline(trimmed)}</p>`);
+    const paragraphEl = doc.createElement('p');
+    appendRichInline(doc, paragraphEl, trimmed);
+    fragment.appendChild(paragraphEl);
   }
 
   closeList();
   if (inCodeBlock && codeLines.length > 0) {
-    htmlParts.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+    fragment.appendChild(createCodeBlockEl(doc, codeLines));
   }
 
-  containerEl.innerHTML = htmlParts.join('\n');
+  containerEl.replaceChildren(fragment);
 }
 
-function formatRichInline(text: string): string {
-  const withInline = formatMarkdownInline(text);
+function createCodeBlockEl(doc: Document, codeLines: string[]): HTMLPreElement {
+  const pre = doc.createElement('pre');
+  const code = doc.createElement('code');
+  code.textContent = codeLines.join('\n');
+  pre.appendChild(code);
 
-  return withInline
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_match, rawTarget: string, rawAlias?: string) => {
-      const target = rawTarget.trim();
-      const label = (rawAlias ?? rawTarget).trim();
-      return `<a class="internal-link" data-href="${target}" href="#${target}">${label}</a>`;
-    })
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (_match, label: string, url: string) => {
-      return `<a href="${url}" target="_blank" rel="noreferrer">${label}</a>`;
-    });
+  return pre;
+}
+
+function appendRichInline(doc: Document, parent: HTMLElement, text: string): void {
+  RICH_LINK_RE.lastIndex = 0;
+  let lastIndex = 0;
+
+  for (let match = RICH_LINK_RE.exec(text); match; match = RICH_LINK_RE.exec(text)) {
+    if (match.index > lastIndex) {
+      appendInlineMarkdown(doc, parent, text.slice(lastIndex, match.index));
+    }
+
+    if (match[1] !== undefined) {
+      const target = match[1].trim();
+      const label = (match[2] ?? match[1]).trim();
+      const anchor = doc.createElement('a');
+      anchor.className = 'internal-link';
+      anchor.dataset.href = target;
+      anchor.href = `#${target}`;
+      anchor.textContent = label;
+      parent.appendChild(anchor);
+    } else if (match[3] !== undefined && match[4] !== undefined) {
+      const anchor = doc.createElement('a');
+      anchor.href = match[4];
+      anchor.target = '_blank';
+      anchor.rel = 'noreferrer';
+      anchor.textContent = match[3];
+      parent.appendChild(anchor);
+    }
+
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    appendInlineMarkdown(doc, parent, text.slice(lastIndex));
+  }
+}
+
+function appendInlineMarkdown(doc: Document, parent: HTMLElement, text: string): void {
+  for (const token of tokenizeMarkdownInline(text)) {
+    if (token.kind === 'code') {
+      const code = doc.createElement('code');
+      code.className = 'cr-code-pill';
+      code.textContent = token.text;
+      parent.appendChild(code);
+    } else if (token.kind === 'strong') {
+      const strong = doc.createElement('strong');
+      strong.className = 'cr-strong';
+      strong.textContent = token.text;
+      parent.appendChild(strong);
+    } else if (token.kind === 'em') {
+      const em = doc.createElement('em');
+      em.className = 'cr-em';
+      em.textContent = token.text;
+      parent.appendChild(em);
+    } else {
+      parent.appendChild(doc.createTextNode(token.text));
+    }
+  }
 }
 
 export { renderPreviewMarkdown };

@@ -21,10 +21,7 @@ import type {
   SelectedTarget,
   VaultFolderOption,
 } from '../src/model/roadmap-types.ts';
-import {
-  normalizeBasePathKey,
-  setFolderVisibility,
-} from '../src/model/topic-visibility.ts';
+import { normalizeBasePathKey, setFolderVisibility } from '../src/model/topic-visibility.ts';
 import { getAvailableThemes, getThemeById } from '../src/theme/theme-registry.ts';
 import type { GraphTheme } from '../src/theme/theme-types.ts';
 import SkillTreeApp from '../src/ui/SkillTreeApp.svelte';
@@ -37,6 +34,7 @@ import { fetchPreviewConfig, fetchPreviewRoadmap } from './preview-api.ts';
 async function startPreviewApp(): Promise<void> {
   const rootEl = document.getElementById('app');
   if (!rootEl) return;
+  const activeRootEl = rootEl;
 
   const config = await fetchPreviewConfig();
   if (config.vaultError) {
@@ -111,7 +109,7 @@ async function startPreviewApp(): Promise<void> {
 
   async function reloadRoadmap(isInitial: boolean): Promise<void> {
     const theme = getThemeById(settings.themeId);
-    syncThemeClass(rootEl!, theme);
+    syncThemeClass(activeRootEl, theme);
     uiState.theme = theme;
     uiState.settings = { ...settings };
     uiState.drawerWidth = settings.drawerWidth;
@@ -138,7 +136,7 @@ async function startPreviewApp(): Promise<void> {
 
   function rebuildGraph(): void {
     const theme = getThemeById(settings.themeId);
-    syncThemeClass(rootEl!, theme);
+    syncThemeClass(activeRootEl, theme);
     uiState.theme = theme;
     layoutMetrics = calculateGraphLayout(uiState.data, collapsedTopics, theme);
 
@@ -192,8 +190,7 @@ async function startPreviewApp(): Promise<void> {
 
   function clearHighlight(): void {
     const isAlreadyReset =
-      uiState.highlightMode.kind === 'none' &&
-      uiState.selectedTarget.type === 'center';
+      uiState.highlightMode.kind === 'none' && uiState.selectedTarget.type === 'center';
     if (isAlreadyReset) return;
 
     uiState.highlightMode = NONE_HIGHLIGHT_MODE;

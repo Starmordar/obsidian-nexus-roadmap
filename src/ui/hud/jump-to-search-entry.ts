@@ -1,15 +1,7 @@
 import { CAMERA_CONFIG } from '../../config/layout-config.ts';
-import {
-  findQuestById,
-  findSectionById,
-  findTopicById,
-} from '../../model/find-roadmap-target.ts';
+import { findQuestById, findSectionById, findTopicById } from '../../model/find-roadmap-target.ts';
 import type { LinkedNoteGroup, VaultRoadmapData } from '../../model/roadmap-types.ts';
-import type {
-  RoadmapSearchEntry,
-  SearchMatchHint,
-} from '../../model/search-roadmap-nodes.ts';
-
+import type { RoadmapSearchEntry, SearchMatchHint } from '../../model/search-roadmap-nodes.ts';
 import type { SkillTreeUiActions } from '../state/types.ts';
 
 interface JumpToSearchEntryOptions {

@@ -6,10 +6,7 @@ import {
   buildSearchEntries,
   compareEntriesByLabel,
 } from './build-roadmap-search-entries.ts';
-import type {
-  RoadmapSearchEntry,
-  SearchNodeKind,
-} from './build-roadmap-search-entries.ts';
+import type { RoadmapSearchEntry, SearchNodeKind } from './build-roadmap-search-entries.ts';
 import type { VaultRoadmapData } from './roadmap-types.ts';
 
 type SearchFilterKind = 'all' | SearchNodeKind | 'review';
@@ -259,7 +256,7 @@ function findBestTokenMatch(
 
 function extractFuseMatchHint(
   entry: RoadmapSearchEntry,
-  matches: ReadonlyArray<FuseResultMatch> | undefined,
+  matches: readonly FuseResultMatch[] | undefined,
   tokens: string[],
 ): SearchMatchHint | null {
   if (!matches || matches.length === 0) return null;
@@ -278,7 +275,7 @@ function extractFuseMatchHint(
 }
 
 function pickBestHintMatch(
-  matches: ReadonlyArray<FuseResultMatch>,
+  matches: readonly FuseResultMatch[],
   key: 'noteNames' | 'itemTexts',
   tokens: string[],
   requireSubstring: boolean,
@@ -325,8 +322,7 @@ function computeMatchTier({
 
   const parentLower = entry.parentLabel.toLowerCase();
   const hasParentPrefix =
-    Boolean(parentLower) &&
-    (parentLower === queryLower || parentLower.startsWith(queryLower));
+    Boolean(parentLower) && (parentLower === queryLower || parentLower.startsWith(queryLower));
   if (hasParentPrefix) return 3;
 
   const hintLower = matchHint?.text.toLowerCase() ?? '';

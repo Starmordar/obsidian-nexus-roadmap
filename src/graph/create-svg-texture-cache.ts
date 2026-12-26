@@ -1,4 +1,4 @@
-import { Sprite, Texture } from 'pixi.js';
+import { DOMAdapter, Sprite, Texture } from 'pixi.js';
 
 interface CreateIconSpriteOptions {
   innerSvg: string;
@@ -98,11 +98,7 @@ function createSvgTextureCache(): SvgTextureCache {
   return { createIconSprite, destroy };
 }
 
-function buildCacheKey(
-  innerSvg: string,
-  color: string,
-  strokeOutlineColor?: string,
-): string {
+function buildCacheKey(innerSvg: string, color: string, strokeOutlineColor?: string): string {
   return `${hashSvg(innerSvg)}::${color}::${strokeOutlineColor ?? ''}`;
 }
 
@@ -136,9 +132,7 @@ function rasterizeSvgToTexture(
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = RASTER_SIZE_PX;
-      canvas.height = RASTER_SIZE_PX;
+      const canvas = DOMAdapter.get().createCanvas(RASTER_SIZE_PX, RASTER_SIZE_PX);
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         resolve(null);

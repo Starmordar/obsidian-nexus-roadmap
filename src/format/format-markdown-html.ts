@@ -1,3 +1,13 @@
+type InlineMarkdownTokenKind = 'text' | 'code' | 'strong' | 'em';
+
+interface InlineMarkdownToken {
+  kind: InlineMarkdownTokenKind;
+  text: string;
+}
+
+const INLINE_EMPHASIS_RE =
+  /\*\*([^*]+)\*\*|(^|[\s([{"'])__([^_\n]+?)__(?=$|[\s.,;:!?)\]}"'])|\*([^*\n]+)\*|(^|[\s([{"'])_([^_\n]+?)_(?=$|[\s.,;:!?)\]}"'])/g;
+
 function escapeHtml(value: string): string {
   return String(value || '')
     .replace(/&/g, '&amp;')
@@ -6,31 +16,68 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function formatMarkdownInline(text: string): string {
-  const escaped = escapeHtml(text);
+function tokenizeMarkdownInline(text: string): InlineMarkdownToken[] {
+  const tokens: InlineMarkdownToken[] = [];
+  const raw = String(text || '');
 
-  return escaped
-    .split(/(`[^`]+`)/g)
-    .map(formatInlineSegment)
-    .join('');
-}
+  for (const segment of raw.split(/(`[^`]+`)/g)) {
+    if (!segment) continue;
+    if (segment.startsWith('`') && segment.endsWith('`') && segment.length > 2) {
+      tokens.push({ kind: 'code', text: segment.slice(1, -1) });
+      continue;
+    }
 
-function formatInlineSegment(segment: string): string {
-  if (segment.startsWith('`') && segment.endsWith('`') && segment.length > 2) {
-    return `<code class="cr-code-pill">${segment.slice(1, -1)}</code>`;
+    appendEmphasisTokens(segment, tokens);
   }
 
-  return segment
-    .replace(/\*\*([^*]+)\*\*/g, '<strong class="cr-strong">$1</strong>')
-    .replace(
-      /(^|[\s([{"'])__([^_\n]+?)__(?=$|[\s.,;:!?)\]}"'])/g,
-      '$1<strong class="cr-strong">$2</strong>',
-    )
-    .replace(/\*([^*\n]+)\*/g, '<em class="cr-em">$1</em>')
-    .replace(
-      /(^|[\s([{"'])_([^_\n]+?)_(?=$|[\s.,;:!?)\]}"'])/g,
-      '$1<em class="cr-em">$2</em>',
-    );
+  return tokens;
+}
+
+function appendEmphasisTokens(segment: string, tokens: InlineMarkdownToken[]): void {
+  INLINE_EMPHASIS_RE.lastIndex = 0;
+  let lastIndex = 0;
+
+  for (
+    let match = INLINE_EMPHASIS_RE.exec(segment);
+    match;
+    match = INLINE_EMPHASIS_RE.exec(segment)
+  ) {
+    const matchIndex = match.index;
+    const leadingPrefix = match[2] ?? match[5] ?? '';
+    const beforeEnd = matchIndex + leadingPrefix.length;
+
+    if (beforeEnd > lastIndex) {
+      tokens.push({ kind: 'text', text: segment.slice(lastIndex, beforeEnd) });
+    }
+
+    if (match[1] !== undefined) {
+      tokens.push({ kind: 'strong', text: match[1] });
+    } else if (match[3] !== undefined) {
+      tokens.push({ kind: 'strong', text: match[3] });
+    } else if (match[4] !== undefined) {
+      tokens.push({ kind: 'em', text: match[4] });
+    } else if (match[6] !== undefined) {
+      tokens.push({ kind: 'em', text: match[6] });
+    }
+
+    lastIndex = matchIndex + match[0].length;
+  }
+
+  if (lastIndex < segment.length) {
+    tokens.push({ kind: 'text', text: segment.slice(lastIndex) });
+  }
+}
+
+function formatMarkdownInline(text: string): string {
+  return tokenizeMarkdownInline(text)
+    .map(token => {
+      const escaped = escapeHtml(token.text);
+      if (token.kind === 'code') return `<code class="cr-code-pill">${escaped}</code>`;
+      if (token.kind === 'strong') return `<strong class="cr-strong">${escaped}</strong>`;
+      if (token.kind === 'em') return `<em class="cr-em">${escaped}</em>`;
+      return escaped;
+    })
+    .join('');
 }
 
 /**
@@ -92,4 +139,5 @@ function buildCodePre(codeLines: string[]): string {
   return `<pre class="cr-note-pre"><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`;
 }
 
-export { escapeHtml, formatMarkdownInline, formatNoteBodyHtml };
+export { escapeHtml, formatMarkdownInline, formatNoteBodyHtml, tokenizeMarkdownInline };
+export type { InlineMarkdownToken, InlineMarkdownTokenKind };

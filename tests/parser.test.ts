@@ -277,10 +277,11 @@ const x = 1;
 
 describe('buildLinkedNotes & topic stats', () => {
   it('deduplicates notes and aggregates topic stats', () => {
-    const items = [
-      parseObsidianBullet('- [x] One → [[Note A#H1]]')!,
-      parseObsidianBullet('- [ ] Two → [[Note A#H2]]')!,
-    ];
+    const first = parseObsidianBullet('- [x] One → [[Note A#H1]]');
+    const second = parseObsidianBullet('- [ ] Two → [[Note A#H2]]');
+    assert.ok(first);
+    assert.ok(second);
+    const items = [first, second];
     const groups = buildLinkedNotes(items);
     assert.equal(groups.length, 1);
     assert.equal(groups[0].references.length, 2);
