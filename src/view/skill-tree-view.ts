@@ -3,6 +3,7 @@ import type { WorkspaceLeaf } from 'obsidian';
 import { mount, unmount } from 'svelte';
 
 import {
+  CAMERA_CONFIG,
   DEFAULT_LAYOUT_METRICS,
   TOOLTIP_CONFIG,
   VAULT_REFRESH_DEBOUNCE_MS,
@@ -12,7 +13,8 @@ import { RIBBON_ICON_ID } from '../config/topic-icons.ts';
 import { createPixiGraphEngine } from '../graph/create-pixi-graph-engine.ts';
 import type { PixiGraphEngine } from '../graph/create-pixi-graph-engine.ts';
 import { calculateGraphLayout } from '../layout/calculate-graph-layout.ts';
-import { reconcileSelectedTarget } from '../model/find-roadmap-target.ts';
+import { getTopicFocusBounds } from '../layout/get-topic-focus-bounds.ts';
+import { findTopicById, reconcileSelectedTarget } from '../model/find-roadmap-target.ts';
 import {
   NONE_HIGHLIGHT_MODE,
   deriveHighlightModeForTarget,
@@ -172,6 +174,7 @@ class SkillTreeView extends ItemView {
 
     const data = await loadVaultRoadmap(this.app, this.plugin.settings);
     this.uiState.data = data;
+    this.uiState.isLoading = false;
     this.uiState.selectedTarget = reconcileSelectedTarget(data, this.uiState.selectedTarget);
     this.uiState.highlightMode = reconcileHighlightMode(data, this.uiState.highlightMode);
     this.uiState.reloadVersion++;
@@ -257,7 +260,24 @@ class SkillTreeView extends ItemView {
         this.syncCollapseFlags();
         this.rebuildGraph();
       },
-      onFocusNode: (x, y, scale) => this.graphEngine?.focusOn(x, y, scale),
+      onFocusNode: (x, y, scale) => {
+        window.requestAnimationFrame(() => {
+          this.graphEngine?.handleResize();
+          this.graphEngine?.focusOn(x, y, scale);
+        });
+      },
+      onFocusTopic: topicId => {
+        const topic = findTopicById(this.uiState.data, topicId);
+        if (!topic) return;
+
+        const bounds = getTopicFocusBounds(topic, this.collapsedTopics.has(topicId));
+        window.requestAnimationFrame(() => {
+          this.graphEngine?.handleResize();
+          this.graphEngine?.focusBounds(bounds, {
+            maxScale: CAMERA_CONFIG.defaultFocusScale,
+          });
+        });
+      },
       onOpenLink: (linkTarget, sourcePath, newLeaf) => {
         void this.app.workspace.openLinkText(linkTarget, sourcePath, newLeaf);
       },
@@ -299,6 +319,7 @@ class SkillTreeView extends ItemView {
     this.uiState.inspectorTab = 'roadmap';
     this.uiState.activeNotePath = null;
     this.uiState.highlightedHeading = null;
+    this.uiState.isLoading = nextPath.length > 0;
     this.uiState.isDrawerOpen = nextPath.length > 0;
     this.uiState.settings = { ...this.plugin.settings };
     this.disposePreviewComponent();

@@ -229,21 +229,32 @@ function findSubstringMatchHint(
   tokens: string[],
 ): SearchMatchHint | null {
   const labelLower = entry.label.toLowerCase();
-  if (tokens.every(token => labelLower.includes(token))) return null;
+  if (tokens.every(token => hasWordBoundaryMatch(labelLower, token))) return null;
 
-  const matchedNote = entry.noteNames.find(note => {
-    const lower = note.toLowerCase();
-    return tokens.some(token => lower.includes(token));
-  });
+  const hasMidWordLabelMatch = tokens.every(token => labelLower.includes(token));
+  const matchedNote = findBestTokenMatch(entry.noteNames, tokens, hasMidWordLabelMatch);
   if (matchedNote) return { kind: 'note', text: matchedNote };
 
-  const matchedItem = entry.itemTexts.find(item => {
-    const lower = item.toLowerCase();
-    return tokens.some(token => lower.includes(token));
-  });
+  const matchedItem = findBestTokenMatch(entry.itemTexts, tokens, hasMidWordLabelMatch);
   if (matchedItem) return { kind: 'item', text: matchedItem };
 
   return null;
+}
+
+function findBestTokenMatch(
+  values: string[],
+  tokens: string[],
+  wordBoundaryOnly: boolean,
+): string | null {
+  let substringFallback: string | null = null;
+  for (const value of values) {
+    const lower = value.toLowerCase();
+    if (!tokens.some(token => lower.includes(token))) continue;
+    if (tokens.every(token => hasWordBoundaryMatch(lower, token))) return value;
+    if (!wordBoundaryOnly && !substringFallback) substringFallback = value;
+  }
+
+  return substringFallback;
 }
 
 function extractFuseMatchHint(
@@ -304,18 +315,34 @@ function computeMatchTier({
 }): number {
   const labelLower = entry.label.toLowerCase();
   const strippedLower = labelLower.replace(LEADING_INDEX_RE, '');
+  const hasLabelWordMatch =
+    hasWordBoundaryMatch(labelLower, queryLower) ||
+    tokens.every(token => hasWordBoundaryMatch(labelLower, token));
 
   if (labelLower === queryLower || strippedLower === queryLower) return 0;
   if (labelLower.startsWith(queryLower) || strippedLower.startsWith(queryLower)) return 1;
-  if (hasWordBoundaryMatch(labelLower, queryLower)) return 2;
-  if (tokens.every(token => labelLower.includes(token)) || hasLabelMatch) return 3;
+  if (hasLabelWordMatch) return 2;
 
   const parentLower = entry.parentLabel.toLowerCase();
-  if (parentLower && (parentLower === queryLower || parentLower.startsWith(queryLower))) return 4;
-  if (matchHint?.kind === 'note') return 5;
-  if (matchHint?.kind === 'item') return 6;
+  const hasParentPrefix =
+    Boolean(parentLower) &&
+    (parentLower === queryLower || parentLower.startsWith(queryLower));
+  if (hasParentPrefix) return 3;
 
-  return 7;
+  const hintLower = matchHint?.text.toLowerCase() ?? '';
+  const hasHintWordMatch =
+    Boolean(hintLower) && tokens.every(token => hasWordBoundaryMatch(hintLower, token));
+  if (matchHint?.kind === 'note' && hasHintWordMatch) return 4;
+  if (matchHint?.kind === 'item' && hasHintWordMatch) return 5;
+
+  const serialLower = entry.serial.toLowerCase();
+  if (serialLower && tokens.every(token => hasWordBoundaryMatch(serialLower, token))) return 6;
+
+  if (tokens.every(token => labelLower.includes(token)) || hasLabelMatch) return 7;
+  if (matchHint?.kind === 'note') return 8;
+  if (matchHint?.kind === 'item') return 9;
+
+  return 10;
 }
 
 function hasWordBoundaryMatch(haystack: string, needle: string): boolean {

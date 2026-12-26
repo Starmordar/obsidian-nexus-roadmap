@@ -1,5 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
 
+import type { FocusBounds } from '../layout/get-topic-focus-bounds.ts';
 import { getTopicStats } from '../model/get-roadmap-stats.ts';
 import {
   areHighlightModesEqual,
@@ -27,7 +28,7 @@ import type {
 import { buildPixiPcbLayer } from './build-pixi-pcb-layer.ts';
 import type { PcbLayerBuildResult, PulseTrack } from './build-pixi-pcb-layer.ts';
 import { createPixiCamera } from './create-pixi-camera.ts';
-import type { PixiCameraController } from './create-pixi-camera.ts';
+import type { FocusBoundsOptions, PixiCameraController } from './create-pixi-camera.ts';
 import { createSvgTextureCache } from './create-svg-texture-cache.ts';
 import { samplePointAlongPolyline } from './pixi-draw-helpers.ts';
 
@@ -67,6 +68,7 @@ interface PixiGraphEngine {
   handleResize: () => void;
   resetCamera: (options?: { animate?: boolean }) => void;
   focusOn: (worldX: number, worldY: number, targetScale?: number) => void;
+  focusBounds: (bounds: FocusBounds, options?: FocusBoundsOptions) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   destroy: () => void;
@@ -419,6 +421,10 @@ function createPixiGraphEngine({
     camera?.focusOn(worldX, worldY, targetScale);
   }
 
+  function focusBounds(bounds: FocusBounds, options?: FocusBoundsOptions): void {
+    camera?.focusBounds(bounds, options);
+  }
+
   function zoomIn(): void {
     camera?.zoomIn();
   }
@@ -450,6 +456,7 @@ function createPixiGraphEngine({
     handleResize,
     resetCamera,
     focusOn,
+    focusBounds,
     zoomIn,
     zoomOut,
     destroy,

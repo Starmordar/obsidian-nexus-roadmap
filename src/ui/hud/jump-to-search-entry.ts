@@ -22,6 +22,7 @@ interface JumpToSearchEntryOptions {
     | 'onExpandTopic'
     | 'onSelectTarget'
     | 'onFocusNode'
+    | 'onFocusTopic'
     | 'onSelectPreviewNote'
     | 'onSetInspectorTab'
   >;
@@ -44,7 +45,7 @@ function jumpToSearchEntry({
     if (!topic) return;
 
     actions.onSelectTarget({ type: 'topic', id: topic.id }, { resetTab: true });
-    actions.onFocusNode(topic.x, topic.y, CAMERA_CONFIG.defaultFocusScale);
+    actions.onFocusTopic(topic.id);
     return;
   }
 

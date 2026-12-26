@@ -54,15 +54,17 @@ const DEFAULT_LAYOUT_METRICS: ComputedLayoutMetrics = {
 
 const CAMERA_CONFIG = {
   initialScale: 0.34,
-  minScale: 0.14,
+  minScale: 0.08,
   maxScale: 2.4,
-  resetMinScale: 0.16,
+  resetMinScale: 0.09,
   resetMaxScale: 0.48,
+  resetViewportFill: 0.96,
   zoomInFactor: 1.18,
   zoomOutFactor: 0.85,
   defaultFocusScale: 0.78,
   sectionFocusScale: 0.92,
   questFocusScale: 0.9,
+  topicFocusPadding: 44,
   fallbackWidth: 800,
   fallbackHeight: 600,
 };
@@ -77,6 +79,7 @@ const TOOLTIP_CONFIG = {
 const DRAWER_RESIZE_CONFIG = {
   defaultWidth: 440,
   minWidth: 300,
+  responsiveMaxRatio: 0.4,
   maxWorkspaceRatio: 0.78,
   minCanvasWidth: 220,
 };

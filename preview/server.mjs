@@ -330,8 +330,12 @@ function buildIndexHtml() {
       .cr-preview-toast {
         position: fixed;
         left: 16px;
-        bottom: 16px;
+        bottom: 62px;
         z-index: 9999;
+        max-width: min(460px, calc(100vw - 32px));
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         padding: 8px 12px;
         background: rgba(26, 27, 38, 0.96);
         border: 1px solid #7dcfff;

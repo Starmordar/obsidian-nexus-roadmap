@@ -26,6 +26,7 @@ function createUiState(
     activeNotePath: null,
     highlightedHeading: null,
     expandedDenseItems: {},
+    isLoading: hasActiveRoadmap,
     isDrawerOpen: hasActiveRoadmap,
     drawerWidth: initialWidth,
     allCollapsed: false,

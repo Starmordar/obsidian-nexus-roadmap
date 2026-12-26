@@ -34,6 +34,7 @@
   let isResizingDrawer = $state(false);
   let isFolderMenuOpen = $state(false);
   let isQuickJumpOpen = $state(false);
+  let isLegendOpen = $state(false);
   let folderOpenSignal = $state(0);
   let folderCloseSignal = $state(0);
 
@@ -41,15 +42,17 @@
     normalizeBasePathKey(ui.settings.roadmapBasePath).length > 0,
   );
   let isGraphEmpty = $derived(
-    !hasActiveRoadmap ||
-      (ui.data.topics.length === 0 &&
-        ui.data.hiddenTopics.length === 0 &&
-        ui.data.sideQuests.length === 0),
+    !ui.isLoading &&
+      (!hasActiveRoadmap ||
+        (ui.data.topics.length === 0 &&
+          ui.data.hiddenTopics.length === 0 &&
+          ui.data.sideQuests.length === 0)),
   );
 
   function openQuickJump() {
     if (!hasActiveRoadmap) return;
     if (isFolderMenuOpen) folderCloseSignal += 1;
+    isLegendOpen = false;
     isQuickJumpOpen = true;
   }
 
@@ -59,12 +62,24 @@
 
   function openFolderMenu() {
     if (isQuickJumpOpen) isQuickJumpOpen = false;
+    isLegendOpen = false;
     folderOpenSignal += 1;
   }
 
   function handleFolderMenuOpenChange(open: boolean) {
     isFolderMenuOpen = open;
-    if (open && isQuickJumpOpen) isQuickJumpOpen = false;
+    if (open) {
+      isQuickJumpOpen = false;
+      isLegendOpen = false;
+    }
+  }
+
+  function toggleLegend() {
+    isLegendOpen = !isLegendOpen;
+  }
+
+  function closeLegend() {
+    isLegendOpen = false;
   }
 
   onMount(() => {
@@ -82,8 +97,10 @@
       getRootEl: () => rootEl,
       isFolderMenuOpen: () => isFolderMenuOpen,
       isQuickJumpOpen: () => isQuickJumpOpen,
+      isLegendOpen: () => isLegendOpen,
       onOpenQuickJump: openQuickJump,
       onCloseQuickJump: closeQuickJump,
+      onCloseLegend: closeLegend,
       onClearHighlight: actions.onClearHighlight,
     });
 
@@ -116,14 +133,29 @@
       bind:this={canvasWrapperEl}
       class={[
         'cr-canvas-wrapper relative flex-1 h-full overflow-hidden',
-        isGraphEmpty && 'cr-canvas-empty',
+        (isGraphEmpty || ui.isLoading) && 'cr-canvas-empty',
       ]}
     >
-      {#if isGraphEmpty}
+      {#if ui.isLoading}
+        <div
+          class="relative z-10 w-full h-full flex items-center justify-center pointer-events-none"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="inline-flex items-center gap-2.5 px-3.5 py-2 bg-cr-drawer/90 border border-cr-border font-cr-mono text-[11px] tracking-[0.12em] uppercase text-cr-muted">
+            <span class="w-2 h-2 rounded-full bg-cr-accent animate-pulse" aria-hidden="true"></span>
+            <span>Syncing roadmap...</span>
+          </div>
+        </div>
+      {:else if isGraphEmpty}
         <CanvasEmptyState onOpenFolderPicker={openFolderMenu} />
       {:else}
-        <CanvasTooltip suppressed={isQuickJumpOpen || isFolderMenuOpen} />
-        <CanvasControls />
+        <CanvasTooltip suppressed={isQuickJumpOpen || isFolderMenuOpen || isLegendOpen} />
+        <CanvasControls
+          {isLegendOpen}
+          onToggleLegend={toggleLegend}
+          onCloseLegend={closeLegend}
+        />
       {/if}
     </div>
 

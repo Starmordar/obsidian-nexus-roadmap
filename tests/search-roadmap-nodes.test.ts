@@ -271,6 +271,42 @@ describe('search-roadmap-nodes', () => {
     assert.equal(results[2]?.matchHint, null);
   });
 
+  it('ranks word-boundary short-query matches ahead of mid-word label substrings', () => {
+    const fixture = buildFixtureData();
+    fixture.topics.push({
+      id: 'topic-feedback',
+      label: 'Feedback',
+      shortLabel: 'FEEDBACK',
+      serial: 'FB_05',
+      folder: 'Feedback',
+      sourcePath: 'Feedback/- Roadmap.md',
+      hasRoadmapFile: true,
+      sections: [],
+      angle: 4,
+      x: 0,
+      y: 0,
+    });
+    fixture.topics[0].sections[0].items.push({
+      done: false,
+      partTag: '',
+      title: 'Multi-region DB replication patterns',
+      details: '',
+      isDense: false,
+      links: [],
+    });
+
+    const index = createRoadmapSearchIndex(fixture);
+    const results = searchRoadmapNodes(index, { query: 'db' });
+
+    const dbTopicIdx = results.findIndex(r => r.entry.id === 'topic-db');
+    const dbSectionIdx = results.findIndex(r => r.entry.id === 'topic-db__0_tx');
+    const feedbackIdx = results.findIndex(r => r.entry.id === 'topic-feedback');
+
+    assert.ok(dbTopicIdx >= 0 && dbSectionIdx >= 0 && feedbackIdx >= 0);
+    assert.ok(dbTopicIdx < feedbackIdx, 'Databases domain should outrank mid-word Feedback match');
+    assert.ok(dbSectionIdx < feedbackIdx, 'Word-boundary DB section should outrank Feedback');
+  });
+
   it('supports category and review filters with and without a query', () => {
     const index = createRoadmapSearchIndex(buildFixtureData());
 

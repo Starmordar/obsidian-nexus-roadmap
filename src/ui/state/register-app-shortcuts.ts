@@ -2,8 +2,10 @@ interface AppShortcutOptions {
   getRootEl: () => HTMLElement | undefined;
   isFolderMenuOpen: () => boolean;
   isQuickJumpOpen: () => boolean;
+  isLegendOpen?: () => boolean;
   onOpenQuickJump: () => void;
   onCloseQuickJump: () => void;
+  onCloseLegend?: () => void;
   onClearHighlight: () => void;
 }
 
@@ -17,8 +19,10 @@ function registerAppShortcuts(
     getRootEl,
     isFolderMenuOpen,
     isQuickJumpOpen,
+    isLegendOpen,
     onOpenQuickJump,
     onCloseQuickJump,
+    onCloseLegend,
     onClearHighlight,
   }: AppShortcutOptions,
 ): () => void {
@@ -49,6 +53,7 @@ function registerAppShortcuts(
     if (isSlashShortcut) {
       if (isEditableElement(event.target) || isFolderMenuOpen() || isQuickJumpOpen()) return;
       event.preventDefault();
+      event.stopPropagation();
       onOpenQuickJump();
       return;
     }
@@ -59,15 +64,20 @@ function registerAppShortcuts(
       onCloseQuickJump();
       return;
     }
+    if (isLegendOpen?.()) {
+      event.preventDefault();
+      onCloseLegend?.();
+      return;
+    }
     if (isFolderMenuOpen() || isEditableElement(event.target)) return;
 
     onClearHighlight();
   }
 
-  hostWin.addEventListener('keydown', handleKeydown);
+  hostWin.addEventListener('keydown', handleKeydown, { capture: true });
 
   return () => {
-    hostWin.removeEventListener('keydown', handleKeydown);
+    hostWin.removeEventListener('keydown', handleKeydown, { capture: true });
   };
 }
 

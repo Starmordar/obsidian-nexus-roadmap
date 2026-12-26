@@ -119,6 +119,7 @@ async function startPreviewApp(): Promise<void> {
     const result = await fetchPreviewRoadmap(settings);
     folderOptions = result.folders;
     uiState.data = result.data;
+    uiState.isLoading = false;
     uiState.selectedTarget = reconcileSelectedTarget(result.data, uiState.selectedTarget);
     uiState.highlightMode = reconcileHighlightMode(result.data, uiState.highlightMode);
     uiState.reloadVersion++;
@@ -257,6 +258,7 @@ async function startPreviewApp(): Promise<void> {
     uiState.inspectorTab = 'roadmap';
     uiState.activeNotePath = null;
     uiState.highlightedHeading = null;
+    uiState.isLoading = nextPath.length > 0;
     uiState.isDrawerOpen = nextPath.length > 0;
     uiState.settings = { ...settings };
 

@@ -37,6 +37,7 @@ interface SkillTreeUiState {
   activeNotePath: string | null;
   highlightedHeading: string | null;
   expandedDenseItems: Record<string, boolean>;
+  isLoading: boolean;
   isDrawerOpen: boolean;
   drawerWidth: number;
   allCollapsed: boolean;
@@ -64,6 +65,7 @@ interface SkillTreeUiActions {
   onSetTopicVisibility: (folderName: string, isVisible: boolean) => void;
   onExpandTopic: (topicId: string) => void;
   onFocusNode: (x: number, y: number, scale?: number) => void;
+  onFocusTopic: (topicId: string) => void;
   onOpenLink: (linkTarget: string, sourcePath: string, newLeaf: boolean) => void;
   onSetInspectorTab: (tab: InspectorTab, activeNotePath?: string | null) => void;
   onSelectPreviewNote: (notePath: string | null, heading?: string | null) => void;

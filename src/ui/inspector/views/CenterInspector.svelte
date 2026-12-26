@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { CAMERA_CONFIG } from '../../../config/layout-config.ts';
   import { CENTER_ICON_SVG, getTopicArtSvg } from '../../../config/topic-icons.ts';
   import { getOverallStats, getTopicStats } from '../../../model/get-roadmap-stats.ts';
   import type { RoadmapTopic } from '../../../model/roadmap-types.ts';
@@ -55,7 +54,7 @@
 
   function handleJumpToTopic(topic: RoadmapTopic) {
     actions.onSelectTarget({ type: 'topic', id: topic.id });
-    actions.onFocusNode(topic.x, topic.y, CAMERA_CONFIG.defaultFocusScale);
+    actions.onFocusTopic(topic.id);
   }
 
   function handleHideFolder(event: MouseEvent, folderName: string) {

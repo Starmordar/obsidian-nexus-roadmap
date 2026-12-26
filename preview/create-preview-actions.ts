@@ -1,4 +1,7 @@
+import { CAMERA_CONFIG } from '../src/config/layout-config.ts';
 import type { PixiGraphEngine } from '../src/graph/create-pixi-graph-engine.ts';
+import { getTopicFocusBounds } from '../src/layout/get-topic-focus-bounds.ts';
+import { findTopicById } from '../src/model/find-roadmap-target.ts';
 import type {
   InspectorTab,
   RoadmapPluginSettings,
@@ -104,7 +107,26 @@ function createPreviewActions({
       onSyncCollapseFlags();
       onRebuildGraph();
     },
-    onFocusNode: (x, y, scale) => getGraphEngine()?.focusOn(x, y, scale),
+    onFocusNode: (x, y, scale) => {
+      window.requestAnimationFrame(() => {
+        const engine = getGraphEngine();
+        engine?.handleResize();
+        engine?.focusOn(x, y, scale);
+      });
+    },
+    onFocusTopic: topicId => {
+      const topic = findTopicById(getUiState().data, topicId);
+      if (!topic) return;
+
+      const bounds = getTopicFocusBounds(topic, collapsedTopics.has(topicId));
+      window.requestAnimationFrame(() => {
+        const engine = getGraphEngine();
+        engine?.handleResize();
+        engine?.focusBounds(bounds, {
+          maxScale: CAMERA_CONFIG.defaultFocusScale,
+        });
+      });
+    },
     onOpenLink: (linkTarget, sourcePath, newLeaf) => {
       console.info('[preview] openLinkText', { linkTarget, sourcePath, newLeaf });
       showPreviewToast(`Open in Obsidian: ${linkTarget}`);

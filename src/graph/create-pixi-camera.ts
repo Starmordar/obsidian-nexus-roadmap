@@ -1,6 +1,7 @@
 import type { Container } from 'pixi.js';
 
 import { CAMERA_CONFIG } from '../config/layout-config.ts';
+import type { FocusBounds } from '../layout/get-topic-focus-bounds.ts';
 import type { ComputedLayoutMetrics } from '../model/roadmap-types.ts';
 
 interface CameraTransform {
@@ -19,6 +20,11 @@ interface PixiCameraOptions {
   onCanvasClick?: () => void;
 }
 
+interface FocusBoundsOptions {
+  maxScale?: number;
+  padding?: number;
+}
+
 interface PixiCameraController {
   getState: () => CameraTransform;
   apply: () => void;
@@ -26,6 +32,7 @@ interface PixiCameraController {
   reset: (options?: { animate?: boolean }) => void;
   handleResize: () => void;
   focusOn: (worldX: number, worldY: number, targetScale?: number) => void;
+  focusBounds: (bounds: FocusBounds, options?: FocusBoundsOptions) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   dispose: () => void;
@@ -100,9 +107,10 @@ function createPixiCamera({
     const width = rawWidth || CAMERA_CONFIG.fallbackWidth;
     const height = rawHeight || CAMERA_CONFIG.fallbackHeight;
     const diameter = getLayoutMetrics().maxRadius * 2;
+    const fittedScale = (Math.min(width, height) * CAMERA_CONFIG.resetViewportFill) / diameter;
     const targetScale = Math.max(
       CAMERA_CONFIG.resetMinScale,
-      Math.min(CAMERA_CONFIG.resetMaxScale, Math.min(width, height) / diameter),
+      Math.min(CAMERA_CONFIG.resetMaxScale, fittedScale),
     );
     const target = {
       x: width / 2,
@@ -173,6 +181,30 @@ function createPixiCamera({
       x: width / 2 - worldX * targetScale,
       y: height / 2 - worldY * targetScale,
     };
+  }
+
+  function focusBounds(
+    bounds: FocusBounds,
+    {
+      maxScale = CAMERA_CONFIG.defaultFocusScale,
+      padding = CAMERA_CONFIG.topicFocusPadding,
+    }: FocusBoundsOptions = {},
+  ) {
+    const rawWidth = canvasWrapper.clientWidth;
+    const rawHeight = canvasWrapper.clientHeight;
+    const width = rawWidth || CAMERA_CONFIG.fallbackWidth;
+    const height = rawHeight || CAMERA_CONFIG.fallbackHeight;
+
+    const boundsWidth = Math.max(1, bounds.maxX - bounds.minX);
+    const boundsHeight = Math.max(1, bounds.maxY - bounds.minY);
+    const availWidth = Math.max(120, width - padding * 2);
+    const availHeight = Math.max(120, height - padding * 2);
+    const fitScale = Math.min(availWidth / boundsWidth, availHeight / boundsHeight);
+    const targetScale = Math.max(CAMERA_CONFIG.minScale, Math.min(maxScale, fitScale));
+    const centerX = (bounds.minX + bounds.maxX) / 2;
+    const centerY = (bounds.minY + bounds.maxY) / 2;
+
+    focusOn(centerX, centerY, targetScale);
   }
 
   function zoomIn() {
@@ -283,6 +315,7 @@ function createPixiCamera({
     reset,
     handleResize,
     focusOn,
+    focusBounds,
     zoomIn,
     zoomOut,
     dispose,
@@ -290,4 +323,9 @@ function createPixiCamera({
 }
 
 export { createPixiCamera };
-export type { CameraTransform, PixiCameraController, PixiCameraOptions };
+export type {
+  CameraTransform,
+  FocusBoundsOptions,
+  PixiCameraController,
+  PixiCameraOptions,
+};
