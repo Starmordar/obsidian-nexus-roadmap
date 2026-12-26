@@ -21,6 +21,16 @@ describe('format-markdown-html', () => {
     );
   });
 
+  it('formats underscore emphasis without mangling snake_case or inline code', () => {
+    const html = formatMarkdownInline(
+      'Handling money _(Frontend & JS)_ with `nice_to_have` and snake_case_id __bold__',
+    );
+    assert.equal(
+      html,
+      'Handling money <em class="cr-em">(Frontend &amp; JS)</em> with <code class="cr-code-pill">nice_to_have</code> and snake_case_id <strong class="cr-strong">bold</strong>',
+    );
+  });
+
   it('renders fenced code blocks, quotes, bullets, and paragraphs', () => {
     const body = [
       'Intro **line**',

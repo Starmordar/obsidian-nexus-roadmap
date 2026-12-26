@@ -7,10 +7,30 @@ function escapeHtml(value: string): string {
 }
 
 function formatMarkdownInline(text: string): string {
-  return escapeHtml(text)
-    .replace(/`([^`]+)`/g, '<code class="cr-code-pill">$1</code>')
+  const escaped = escapeHtml(text);
+
+  return escaped
+    .split(/(`[^`]+`)/g)
+    .map(formatInlineSegment)
+    .join('');
+}
+
+function formatInlineSegment(segment: string): string {
+  if (segment.startsWith('`') && segment.endsWith('`') && segment.length > 2) {
+    return `<code class="cr-code-pill">${segment.slice(1, -1)}</code>`;
+  }
+
+  return segment
     .replace(/\*\*([^*]+)\*\*/g, '<strong class="cr-strong">$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em class="cr-em">$1</em>');
+    .replace(
+      /(^|[\s([{"'])__([^_\n]+?)__(?=$|[\s.,;:!?)\]}"'])/g,
+      '$1<strong class="cr-strong">$2</strong>',
+    )
+    .replace(/\*([^*\n]+)\*/g, '<em class="cr-em">$1</em>')
+    .replace(
+      /(^|[\s([{"'])_([^_\n]+?)_(?=$|[\s.,;:!?)\]}"'])/g,
+      '$1<em class="cr-em">$2</em>',
+    );
 }
 
 /**

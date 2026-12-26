@@ -111,6 +111,39 @@ function searchRoadmapNodes(
     .map(({ entry, matchHint }) => ({ entry, matchHint }));
 }
 
+/**
+ * Computes match counts across every Quick Jump filter tab for the given query
+ * so the filter bar can display live counts without redundant searches per tab.
+ */
+function countSearchFilterMatches(
+  index: RoadmapSearchIndex,
+  query: string,
+): Record<SearchFilterKind, number> {
+  const trimmed = query.trim();
+  const matchedEntries = trimmed
+    ? searchRoadmapNodes(index, {
+        query: trimmed,
+        filter: 'all',
+        limit: Number.MAX_SAFE_INTEGER,
+      }).map(result => result.entry)
+    : index.entries;
+
+  const counts: Record<SearchFilterKind, number> = {
+    all: trimmed ? matchedEntries.length : index.defaultEntries.length,
+    topic: 0,
+    section: 0,
+    quest: 0,
+    review: 0,
+  };
+
+  for (const entry of matchedEntries) {
+    counts[entry.kind] += 1;
+    if (entry.needsReview) counts.review += 1;
+  }
+
+  return counts;
+}
+
 function listDefaultResults(
   index: RoadmapSearchIndex,
   filter: SearchFilterKind,
@@ -312,7 +345,7 @@ function compareRankedCandidates(a: RankedCandidate, b: RankedCandidate): number
   return compareEntriesByLabel(a.entry, b.entry);
 }
 
-export { createRoadmapSearchIndex, searchRoadmapNodes };
+export { countSearchFilterMatches, createRoadmapSearchIndex, searchRoadmapNodes };
 export type {
   RoadmapSearchEntry,
   RoadmapSearchIndex,

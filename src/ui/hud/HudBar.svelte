@@ -52,11 +52,15 @@
 >
   <div class="cr-hud-bar">
     <div class="cr-hud-left flex items-center gap-2.5 min-w-0">
-      <span class="cr-chamfer-wrap cr-core-wrap shrink-0">
+      <span class={['cr-chamfer-wrap cr-core-wrap shrink-0', isCoreSelected && 'is-active']}>
         <button
-          class="cr-chamfer-btn cr-core-btn w-9 h-9 p-1.5 flex items-center justify-center text-cr-accent cursor-pointer shrink-0"
+          class={[
+            'cr-chamfer-btn cr-core-btn w-9 h-9 p-1.5 flex items-center justify-center cursor-pointer shrink-0',
+            isCoreSelected && 'is-active',
+          ]}
           type="button"
           title={hasActiveRoadmap ? 'Core Overview (clear selection)' : 'Nexus Roadmap'}
+          aria-label={hasActiveRoadmap ? 'Core Overview (clear selection)' : 'Nexus Roadmap'}
           aria-pressed={isCoreSelected}
           onclick={actions.onSelectCore}
         >
@@ -175,22 +179,31 @@
     }
   }
 
-  .cr-core-wrap {
-    filter: drop-shadow(0 0 6px rgba(var(--cr-accent-rgb), 0.14));
-  }
-
   .cr-core-wrap:hover {
-    filter: drop-shadow(0 0 8px rgba(var(--cr-yellow-rgb), 0.28));
+    filter: drop-shadow(0 0 8px rgba(var(--cr-accent-rgb), 0.22));
   }
 
   .cr-core-btn {
-    --cr-chamfer-border: rgba(var(--cr-accent-rgb), 0.65);
+    --cr-chamfer-border: var(--cr-border);
     --cr-chamfer-bg: var(--cr-bg-surface);
+    color: var(--cr-text-secondary);
   }
 
   .cr-core-btn:hover {
-    --cr-chamfer-border: var(--cr-yellow);
+    --cr-chamfer-border: var(--cr-accent);
     --cr-chamfer-bg: var(--cr-bg-surface-hover);
-    color: var(--cr-yellow);
+    color: var(--cr-accent);
+  }
+
+  .cr-core-btn.is-active {
+    --cr-chamfer-border: rgba(var(--cr-accent-rgb), 0.6);
+    --cr-chamfer-bg: color-mix(in srgb, var(--cr-accent) 11%, var(--cr-bg-drawer));
+    color: var(--cr-accent);
+  }
+
+  .cr-core-btn.is-active:hover {
+    --cr-chamfer-border: var(--cr-accent);
+    --cr-chamfer-bg: color-mix(in srgb, var(--cr-accent) 18%, var(--cr-bg-drawer));
+    color: var(--cr-text-bright);
   }
 </style>

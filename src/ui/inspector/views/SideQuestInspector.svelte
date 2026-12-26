@@ -32,7 +32,7 @@
     if (quest.hasChecklist && quest.total > 0) {
       const progressPct = Math.round(quest.pct * 100);
       return {
-        summary: `${quest.done}/${quest.total} ITEMS · ${progressPct}%`,
+        summary: `${quest.done}/${quest.total} ITEMS · ${progressPct}% · READ-ONLY`,
         progressPct,
       };
     }
@@ -88,9 +88,10 @@
           class="cr-open-obsidian-btn"
           type="button"
           title="Open roadmap note in Obsidian"
+          aria-label="Open roadmap note in Obsidian"
           onclick={handleOpenQuestSource}
         >
-          OPEN NOTE ↗
+          OPEN ↗
         </button>
       {/if}
       <DrawerCloseButton onclick={actions.onCloseDrawer} />

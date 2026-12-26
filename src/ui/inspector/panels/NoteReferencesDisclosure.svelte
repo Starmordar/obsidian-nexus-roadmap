@@ -1,0 +1,87 @@
+<script lang="ts">
+  import { formatMarkdownInline } from '../../../format/format-markdown-html.ts';
+  import type { LinkedNoteReference } from '../../../model/roadmap-types.ts';
+  import { slugify } from '../../../parser/parse-wikilink.ts';
+
+  interface Props {
+    references: LinkedNoteReference[];
+    label?: string;
+    highlightedHeading: string | null;
+    isOpen: boolean;
+    onToggle: () => void;
+    onSelectReference: (ref: LinkedNoteReference, index: number) => void;
+  }
+
+  let {
+    references,
+    label = 'REFERENCES',
+    highlightedHeading,
+    isOpen,
+    onToggle,
+    onSelectReference,
+  }: Props = $props();
+
+  let activeSlug = $derived(highlightedHeading ? slugify(highlightedHeading) : '');
+  let referenceRows = $derived(
+    references.map((ref, idx) => {
+      const refText = ref.heading || ref.alias || ref.itemTitle;
+      const isHighlighted = Boolean(activeSlug && ref.heading && slugify(ref.heading) === activeSlug);
+      return { key: `${ref.linkTarget}:${idx}`, ref, idx, refText, isHighlighted };
+    }),
+  );
+</script>
+
+<div class="bg-cr-drawer/75 border border-cr-border/80 rounded-[2px]">
+  <button
+    class="w-full flex items-center justify-between gap-2 py-1.5 px-2.5 bg-transparent border-0 shadow-none text-left cursor-pointer h-auto transition-colors duration-150 hover:bg-cr-surface-hover/60"
+    type="button"
+    aria-expanded={isOpen}
+    onclick={onToggle}
+  >
+    <span class="flex items-center gap-1.5 min-w-0 font-cr-mono text-[10.5px] tracking-[0.08em] uppercase text-cr-secondary">
+      <span class="text-cr-accent font-semibold shrink-0">{label} ({references.length})</span>
+      {#if highlightedHeading && !isOpen}
+        <span class="text-cr-muted normal-case tracking-normal truncate">
+          · #{highlightedHeading}
+        </span>
+      {/if}
+    </span>
+    <span
+      class={[
+        'font-cr-mono text-[10px] text-cr-muted shrink-0 transition-transform duration-150',
+        isOpen && 'rotate-180 text-cr-accent',
+      ]}
+      aria-hidden="true"
+    >
+      ▾
+    </span>
+  </button>
+
+  {#if isOpen}
+    <div class="border-t border-cr-border/70 p-1.5 flex flex-col gap-0.5">
+      {#each referenceRows as { key, ref, idx, refText, isHighlighted } (key)}
+        <button
+          class={[
+            'w-full flex items-center gap-2 py-1 px-2 text-left bg-transparent border border-transparent rounded-[2px] shadow-none cursor-pointer h-auto text-[11.5px] transition-[background-color,border-color,color] duration-120',
+            isHighlighted
+              ? 'bg-cr-accent/12 border-cr-accent/45 text-cr-bright'
+              : ref.done
+                ? 'text-cr-text hover:bg-cr-surface-hover hover:text-cr-bright'
+                : 'text-cr-secondary hover:bg-cr-surface-hover hover:text-cr-text',
+          ]}
+          type="button"
+          title={ref.heading ? `Jump to "${ref.heading}"` : `Jump to ${refText}`}
+          onclick={() => onSelectReference(ref, idx)}
+        >
+          <span
+            class={['shrink-0 text-[11px] leading-none', ref.done ? 'text-cr-mint' : 'text-cr-muted']}
+            aria-hidden="true"
+          >
+            {ref.done ? '✓' : '○'}
+          </span>
+          <span class="truncate">{@html formatMarkdownInline(refText)}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+</div>

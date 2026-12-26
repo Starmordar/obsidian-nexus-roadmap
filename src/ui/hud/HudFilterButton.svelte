@@ -42,7 +42,7 @@
   >
     <span
       class={[
-        'inline-block w-2 h-2 shrink-0 transition-all duration-150',
+        'inline-block w-2 h-2 shrink-0 transition-[background-color,border-color,box-shadow] duration-150',
         indicator === 'dot' ? 'rounded-full' : 'rotate-45',
         isLit
           ? 'cr-filter-indicator'

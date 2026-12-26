@@ -2,6 +2,8 @@
   interface Props {
     value: string;
     inputEl?: HTMLInputElement;
+    listboxId: string;
+    activeDescendantId?: string;
     onKeydown: (event: KeyboardEvent) => void;
     onClear: () => void;
   }
@@ -9,6 +11,8 @@
   let {
     value = $bindable(),
     inputEl = $bindable(),
+    listboxId,
+    activeDescendantId,
     onKeydown,
     onClear,
   }: Props = $props();
@@ -34,6 +38,11 @@
     bind:value
     class="cr-jump-input flex-1 min-w-0 text-[13px] font-cr-mono text-cr-text placeholder:font-cr-body placeholder:text-[13px] placeholder:font-normal placeholder:tracking-normal placeholder:text-cr-muted"
     type="text"
+    role="combobox"
+    aria-expanded="true"
+    aria-autocomplete="list"
+    aria-controls={listboxId}
+    aria-activedescendant={activeDescendantId}
     placeholder="Search domains, sections, quests, or notes..."
     autocomplete="off"
     spellcheck="false"

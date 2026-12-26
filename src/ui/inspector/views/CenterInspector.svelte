@@ -91,22 +91,26 @@
 <div class="cr-drawer-body">
   <div class="grid grid-cols-2 gap-2.5">
     <div
-      class="cr-chamfer-card p-3 [background:linear-gradient(135deg,rgba(var(--cr-mint-rgb),0.2)_0%,rgba(var(--cr-mint-rgb),0.06)_46%,var(--cr-bg-surface)_100%)] border-cr-mint/50 shadow-[inset_0_1px_0_rgba(var(--cr-mint-rgb),0.25)]"
+      class="cr-chamfer-card p-3"
+      style="--cr-card-border: rgba(var(--cr-mint-rgb), 0.45); --cr-card-bg: color-mix(in srgb, var(--cr-mint) 6%, var(--cr-bg-surface));"
     >
       <div class="font-cr-mono text-[10px] tracking-[0.12em] font-bold text-cr-mint">#REQUIRED</div>
       <div class="font-cr-display text-[26px] font-bold text-cr-text leading-[1.15] my-0.5">
         {Math.round(stats.reqPct * 100)}%
       </div>
       <div class="font-cr-mono text-[11px] text-cr-muted">{stats.reqDone}/{stats.reqTotal} CHECKED</div>
+      <MiniProgressBar percent={stats.reqPct * 100} color="var(--cr-mint)" spacingClass="mt-2" />
     </div>
     <div
-      class="cr-chamfer-card p-3 [background:linear-gradient(135deg,rgba(var(--cr-violet-rgb),0.2)_0%,rgba(var(--cr-violet-rgb),0.06)_46%,var(--cr-bg-surface)_100%)] border-cr-violet/50 shadow-[inset_0_1px_0_rgba(var(--cr-violet-rgb),0.25)]"
+      class="cr-chamfer-card p-3"
+      style="--cr-card-border: rgba(var(--cr-violet-rgb), 0.45); --cr-card-bg: color-mix(in srgb, var(--cr-violet) 6%, var(--cr-bg-surface));"
     >
       <div class="font-cr-mono text-[10px] tracking-[0.12em] font-bold text-cr-violet">#NICE</div>
       <div class="font-cr-display text-[26px] font-bold text-cr-text leading-[1.15] my-0.5">
         {Math.round(stats.nicePct * 100)}%
       </div>
       <div class="font-cr-mono text-[11px] text-cr-muted">{stats.niceDone}/{stats.niceTotal} CHECKED</div>
+      <MiniProgressBar percent={stats.nicePct * 100} color="var(--cr-violet)" spacingClass="mt-2" />
     </div>
   </div>
 
@@ -121,9 +125,7 @@
       </div>
     {:else}
       {#each activeTopicRows as { topic, topicStats, statusTheme, frac, artSvg } (topic.id)}
-        <div
-          class="cr-chamfer-card flex items-stretch transition-[border-color,background-color] duration-150 hover:border-cr-accent hover:bg-cr-surface-hover"
-        >
+        <div class="cr-chamfer-card cr-card-interactive p-px flex items-stretch">
           <button
             class="flex-1 min-w-0 py-[11px] px-3 bg-transparent border-0 shadow-none text-inherit text-left cursor-pointer h-auto flex items-center gap-3"
             type="button"

@@ -204,49 +204,53 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class={[
-      'absolute top-[calc(100%+6px)] left-0 w-[300px] max-w-[min(calc(100vw-32px),calc(100cqi-44px))] bg-cr-menu border border-cr-accent/65 rounded-cr-menu shadow-[0_16px_36px_rgba(0,0,0,0.7),0_0_0_1px_rgba(var(--cr-yellow-rgb),0.12)] [clip-path:var(--cr-clip-menu)] z-60 flex flex-col overflow-hidden',
+      'cr-chamfer-menu-wrap absolute top-[calc(100%+6px)] left-0 w-[300px] max-w-[min(calc(100vw-32px),calc(100cqi-44px))] z-60',
       !isOpen && 'hidden!',
     ]}
     onkeydown={handleMenuKeydown}
   >
-    <div class={['p-2 border-b border-cr-border bg-cr-drawer', !showSearch && 'hidden!']}>
-      <input
-        bind:this={searchInputEl}
-        bind:value={query}
-        class="w-full px-2 py-1.5 bg-cr-deep border border-cr-border rounded-cr-btn text-cr-text font-cr-mono text-[11px] tracking-[0.04em] outline-none focus:border-cr-accent"
-        type="text"
-        placeholder="FILTER FOLDERS..."
-        autocomplete="off"
-        spellcheck="false"
-      />
-    </div>
-
-    <div
-      bind:this={listEl}
-      tabindex="-1"
-      role="listbox"
-      class="cr-folder-list max-h-[320px] overflow-y-auto p-1.5 flex flex-col gap-[3px] outline-none"
-    >
-      {#if filteredRows.length === 0}
-        <div class="py-4 px-2 text-center font-cr-mono text-[11px] text-cr-dim">
-          {cachedOptions.length === 0 ? 'NO ROADMAPS DETECTED' : 'NO MATCHING ROADMAPS'}
-        </div>
-      {:else}
-        <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1.5 px-1.5 pb-0.5 uppercase">
-          GRAPHS ({filteredRows.length})
-        </div>
-        {#each filteredRows as { option, isActive }, idx (option.path)}
-          <FolderOptionRow
-            {option}
-            {isActive}
-            isHighlighted={idx === activeIndex}
-            onHover={() => {
-              activeIndex = idx;
-            }}
-            onSelect={() => selectOption(option)}
+    <div class="cr-chamfer-menu w-full">
+      <div class="cr-chamfer-menu-inner">
+        <div class={['p-2 border-b border-cr-border bg-cr-drawer', !showSearch && 'hidden!']}>
+          <input
+            bind:this={searchInputEl}
+            bind:value={query}
+            class="w-full px-2 py-1.5 bg-cr-deep border border-cr-border rounded-cr-btn text-cr-text font-cr-mono text-[11px] tracking-[0.04em] outline-none focus:border-cr-accent"
+            type="text"
+            placeholder="FILTER FOLDERS..."
+            autocomplete="off"
+            spellcheck="false"
           />
-        {/each}
-      {/if}
+        </div>
+
+        <div
+          bind:this={listEl}
+          tabindex="-1"
+          role="listbox"
+          class="cr-folder-list max-h-[320px] overflow-y-auto p-1.5 flex flex-col gap-[3px] outline-none"
+        >
+          {#if filteredRows.length === 0}
+            <div class="py-4 px-2 text-center font-cr-mono text-[11px] text-cr-dim">
+              {cachedOptions.length === 0 ? 'NO ROADMAPS DETECTED' : 'NO MATCHING ROADMAPS'}
+            </div>
+          {:else}
+            <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1.5 px-1.5 pb-0.5 uppercase">
+              GRAPHS ({filteredRows.length})
+            </div>
+            {#each filteredRows as { option, isActive }, idx (option.path)}
+              <FolderOptionRow
+                {option}
+                {isActive}
+                isHighlighted={idx === activeIndex}
+                onHover={() => {
+                  activeIndex = idx;
+                }}
+                onSelect={() => selectOption(option)}
+              />
+            {/each}
+          {/if}
+        </div>
+      </div>
     </div>
   </div>
 </div>

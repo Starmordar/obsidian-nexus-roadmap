@@ -68,18 +68,22 @@
 
 <div class="cr-drawer-header">
   <div class="flex items-center justify-between">
-    <div class="flex items-center gap-3 min-w-0">
-      <div class="w-14 h-14 shrink-0 border border-cr-accent/50 bg-cr-surface p-1.5 text-cr-accent">
-        <SvgArtwork innerSvg={SIDE_QUESTS_ICON_SVG} />
-      </div>
-      <div class="min-w-0">
-        <h2 class="m-0 font-cr-display text-lg font-bold tracking-[0.04em] text-cr-text leading-[1.25] truncate">
-          SIDE QUESTS LOG
-        </h2>
-        <div class="font-cr-mono text-[10.5px] text-cr-muted mt-0.5 truncate">{sideQuestsPath}</div>
-      </div>
-    </div>
+    <button class="cr-back-btn" type="button" onclick={actions.onSelectCore}>
+      ← CORE
+    </button>
     <DrawerCloseButton onclick={actions.onCloseDrawer} />
+  </div>
+
+  <div class="flex items-center gap-3 min-w-0">
+    <div class="w-14 h-14 shrink-0 border border-cr-accent/50 bg-cr-surface p-1.5 text-cr-accent">
+      <SvgArtwork innerSvg={SIDE_QUESTS_ICON_SVG} />
+    </div>
+    <div class="min-w-0">
+      <h2 class="m-0 font-cr-display text-lg font-bold tracking-[0.04em] text-cr-text leading-[1.25] truncate">
+        SIDE QUESTS LOG
+      </h2>
+      <div class="font-cr-mono text-[10.5px] text-cr-muted mt-0.5 truncate">{sideQuestsPath}</div>
+    </div>
   </div>
 </div>
 

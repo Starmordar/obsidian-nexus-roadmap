@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { splitHighlightedText } from '../src/format/highlight-search-text.ts';
 import type { VaultRoadmapData } from '../src/model/roadmap-types.ts';
 import {
+  countSearchFilterMatches,
   createRoadmapSearchIndex,
   searchRoadmapNodes,
 } from '../src/model/search-roadmap-nodes.ts';
@@ -290,6 +291,26 @@ describe('search-roadmap-nodes', () => {
       sectionsQuery.map(r => r.entry.id),
       ['topic-api__0_rate'],
     );
+  });
+
+  it('computes accurate per-tab filter counts with and without a query', () => {
+    const index = createRoadmapSearchIndex(buildFixtureData());
+
+    assert.deepEqual(countSearchFilterMatches(index, ''), {
+      all: 4,
+      topic: 3,
+      section: 2,
+      quest: 1,
+      review: 2,
+    });
+
+    assert.deepEqual(countSearchFilterMatches(index, 'rate'), {
+      all: 1,
+      topic: 0,
+      section: 1,
+      quest: 0,
+      review: 1,
+    });
   });
 });
 

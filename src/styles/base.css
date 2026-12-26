@@ -48,9 +48,9 @@
   /* Text */
   --cr-text: #c0caf5;
   --cr-text-bright: #ffffff;
-  --cr-text-secondary: #9aa5ce;
-  --cr-text-muted: #787c99;
-  --cr-text-dim: #565f89;
+  --cr-text-secondary: #a7b2da;
+  --cr-text-muted: #8b94b8;
+  --cr-text-dim: #7c85aa;
 
   /* Semantic Accents */
   --cr-accent: #7dcfff;
@@ -78,6 +78,14 @@
     0 calc(100% - (7px - var(--cr-stroke, 1px) * 0.5858))
   );
   --cr-clip-card: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  --cr-clip-card-inner: polygon(
+    0 0,
+    calc(100% - (10px - var(--cr-stroke, 1px) * 0.5858)) 0,
+    100% calc(10px - var(--cr-stroke, 1px) * 0.5858),
+    100% 100%,
+    calc(10px - var(--cr-stroke, 1px) * 0.5858) 100%,
+    0 calc(100% - (10px - var(--cr-stroke, 1px) * 0.5858))
+  );
   --cr-clip-tooltip: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
   --cr-clip-trigger: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
   --cr-clip-trigger-inner: polygon(
@@ -88,6 +96,14 @@
     0 100%
   );
   --cr-clip-menu: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+  --cr-clip-menu-inner: polygon(
+    0 0,
+    calc(100% - (11px - var(--cr-stroke, 1px) * 0.5858)) 0,
+    100% calc(11px - var(--cr-stroke, 1px) * 0.5858),
+    100% 100%,
+    calc(11px - var(--cr-stroke, 1px) * 0.5858) 100%,
+    0 calc(100% - (11px - var(--cr-stroke, 1px) * 0.5858))
+  );
   --cr-clip-icon-lg: polygon(0 0, 86% 0, 100% 14%, 100% 100%, 14% 100%, 0 86%);
   --cr-radius-btn: 0;
   --cr-radius-card: 0;
@@ -298,11 +314,51 @@
   background: var(--cr-border-muted);
 }
 
+.cyber-roadmap-view .cr-chamfer-menu-wrap {
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.72));
+}
+
+.cyber-roadmap-view .cr-chamfer-menu {
+  --cr-stroke: 1px;
+  --cr-menu-border: rgba(var(--cr-accent-rgb), 0.65);
+  padding: var(--cr-stroke, 1px);
+  background: var(--cr-menu-border);
+  border-radius: var(--cr-radius-menu);
+  clip-path: var(--cr-clip-menu);
+}
+
+.cyber-roadmap-view .cr-chamfer-menu-inner {
+  background: var(--cr-bg-menu);
+  border-radius: max(0px, calc(var(--cr-radius-menu) - var(--cr-stroke, 1px)));
+  clip-path: var(--cr-clip-menu-inner);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .cyber-roadmap-view .cr-chamfer-card {
-  background: var(--cr-bg-surface);
-  border: 1px solid var(--cr-border);
+  --cr-stroke: 1px;
+  --cr-card-border: var(--cr-border);
+  --cr-card-bg: var(--cr-bg-surface);
+  position: relative;
+  isolation: isolate;
+  border: none;
+  background: var(--cr-card-border);
   border-radius: var(--cr-radius-card);
   clip-path: var(--cr-clip-card);
+  transition: background-color 0.16s ease;
+}
+
+.cyber-roadmap-view .cr-chamfer-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--cr-stroke, 1px);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: max(0px, calc(var(--cr-radius-card) - var(--cr-stroke, 1px)));
+  background: var(--cr-card-bg);
+  clip-path: var(--cr-clip-card-inner);
+  transition: background-color 0.16s ease;
 }
 
 .cyber-roadmap-view .cr-card-btn {
@@ -312,15 +368,22 @@
   cursor: pointer;
   border-radius: var(--cr-radius-card);
   box-shadow: none;
+  outline: none;
   color: inherit;
   height: auto;
   display: block;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.cyber-roadmap-view .cr-card-btn:hover {
-  border-color: var(--cr-accent);
-  background: var(--cr-bg-surface-hover);
+.cyber-roadmap-view .cr-card-btn:hover,
+.cyber-roadmap-view .cr-card-interactive:hover {
+  --cr-card-border: var(--cr-accent);
+  --cr-card-bg: var(--cr-bg-surface-hover);
+}
+
+.cyber-roadmap-view .cr-card-btn:focus-visible,
+.cyber-roadmap-view .cr-card-interactive:has(:focus-visible) {
+  --cr-stroke: 2px;
+  --cr-card-border: var(--cr-accent);
 }
 
 .cyber-roadmap-view .cr-back-btn {
@@ -333,10 +396,17 @@
   color: var(--cr-accent);
   cursor: pointer;
   height: auto;
+  border-radius: 2px;
 }
 
 .cyber-roadmap-view .cr-back-btn:hover {
   color: var(--cr-text-bright);
+}
+
+.cyber-roadmap-view .cr-back-btn:focus-visible,
+.cyber-roadmap-view .cr-open-obsidian-btn:focus-visible {
+  outline: 2px solid var(--cr-accent);
+  outline-offset: 2px;
 }
 
 .cyber-roadmap-view .cr-open-obsidian-btn {
@@ -594,4 +664,15 @@
 
 .cyber-roadmap-view .cr-note-spacer {
   height: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cyber-roadmap-view *,
+  .cyber-roadmap-view *::before,
+  .cyber-roadmap-view *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

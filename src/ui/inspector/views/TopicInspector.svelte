@@ -77,9 +77,10 @@
           class="cr-open-obsidian-btn"
           type="button"
           title="Open roadmap note in Obsidian"
+          aria-label="Open roadmap note in Obsidian"
           onclick={handleOpenTopicRoadmap}
         >
-          OPEN NOTE ↗
+          OPEN ↗
         </button>
       {/if}
       <DrawerCloseButton onclick={actions.onCloseDrawer} />
@@ -136,12 +137,31 @@
           <button
             class="cr-chamfer-card cr-card-btn flex! items-center justify-between gap-2"
             type="button"
+            title="Open {note.name} in Obsidian"
             onclick={event => handleOpenUnlinkedNote(event, note.path)}
           >
-            <span class="font-cr-mono text-xs font-semibold text-cr-yellow truncate">
-              📄 {note.name}
+            <span class="flex items-center gap-2 min-w-0 font-cr-mono text-xs font-semibold text-cr-yellow">
+              <svg
+                viewBox="0 0 24 24"
+                class="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="9" y1="13" x2="15" y2="13" />
+                <line x1="9" y1="17" x2="13" y2="17" />
+              </svg>
+              <span class="truncate">{note.name}</span>
             </span>
-            <span class="cr-badge-rev shrink-0">OPEN ↗</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span class="cr-badge-rev">{ui.theme.labels.reviewTag}</span>
+              <span class="font-cr-mono text-[11px] text-cr-accent" aria-hidden="true">↗</span>
+            </span>
           </button>
         {/each}
       </div>

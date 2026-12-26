@@ -57,14 +57,14 @@
     <div class="min-w-0">
       <div class="flex items-center gap-1.5 font-cr-mono text-[10.5px] text-cr-muted mb-1">
         <button
-          class="cr-back-btn"
+          class="cr-back-btn truncate"
           type="button"
           onclick={() => actions.onSelectTarget({ type: 'topic', id: topic.id })}
         >
-          {topic.label}
+          ← {topic.label}
         </button>
-        <span>/</span>
-        <span class={isReq ? 'text-cr-accent' : 'text-cr-violet'}>
+        <span aria-hidden="true">/</span>
+        <span class={[isReq ? 'text-cr-accent' : 'text-cr-violet', 'shrink-0']}>
           {isReq ? '#required' : '#nice'}
         </span>
       </div>
@@ -77,6 +77,7 @@
         class="cr-open-obsidian-btn"
         type="button"
         title="Open section in Obsidian"
+        aria-label="Open section in Obsidian"
         onclick={handleOpenSection}
       >
         OPEN ↗
@@ -87,7 +88,9 @@
 
   <div>
     <div class="flex items-center justify-between font-cr-mono text-[11px] text-cr-muted mb-1">
-      <span>{stats.isEmpty ? 'UNMAPPED IN VAULT' : `${stats.done}/${stats.total} COMPLETED`}</span>
+      <span>
+        {stats.isEmpty ? 'UNMAPPED IN VAULT' : `${stats.done}/${stats.total} COMPLETED · READ-ONLY`}
+      </span>
       <span style="color: {statusTheme.art};">
         {stats.isEmpty ? ui.theme.labels.stubText : `${Math.round(stats.pct * 100)}%`}
       </span>
@@ -98,7 +101,7 @@
   <InspectorTabs
     activeTab={ui.inspectorTab}
     roadmapLabel="ROADMAP ({section.items.length})"
-    notesLabel="LINKED NOTES ({section.linkedNotes.length})"
+    notesLabel="NOTES ({section.linkedNotes.length})"
     onSelectRoadmap={() => actions.onSetInspectorTab('roadmap')}
     onSelectNotes={handleSwitchToNotes}
   />

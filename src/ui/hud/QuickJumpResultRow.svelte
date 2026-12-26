@@ -8,6 +8,7 @@
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
   interface Props {
+    optionId: string;
     entry: RoadmapSearchEntry;
     matchHint: SearchMatchHint | null;
     query: string;
@@ -16,7 +17,7 @@
     onSelect: (openMatchedNote: boolean) => void;
   }
 
-  let { entry, matchHint, query, isActive, onHover, onSelect }: Props = $props();
+  let { optionId, entry, matchHint, query, isActive, onHover, onSelect }: Props = $props();
 
   const { ui } = getSkillTreeContext();
 
@@ -50,6 +51,7 @@
   });
 
   let labelSegments = $derived(splitHighlightedText(entry.label, query));
+  let hasLabelHighlight = $derived(labelSegments.some(seg => seg.isMatch));
   let parentSegments = $derived(
     entry.parentLabel ? splitHighlightedText(entry.parentLabel, query) : [],
   );
@@ -64,6 +66,7 @@
 </script>
 
 <button
+  id={optionId}
   data-active-result={isActive ? 'true' : 'false'}
   class={[
     'w-full text-left py-2 px-2.5 rounded-cr-btn shadow-none text-cr-text cursor-pointer h-auto flex flex-col gap-1 transition-[background-color,border-color] duration-100 border',
@@ -96,7 +99,7 @@
 
       {#if entry.parentLabel}
         <span class="font-cr-mono text-[10.5px] text-cr-muted truncate shrink-0 max-w-[210px]">
-          · {#each parentSegments as seg, i (i)}{#if seg.isMatch}<mark class="cr-search-mark">{seg.text}</mark>{:else}{seg.text}{/if}{/each}
+          · {#if hasLabelHighlight}{entry.parentLabel}{:else}{#each parentSegments as seg, i (i)}{#if seg.isMatch}<span class="text-cr-secondary">{seg.text}</span>{:else}{seg.text}{/if}{/each}{/if}
         </span>
       {/if}
     </div>

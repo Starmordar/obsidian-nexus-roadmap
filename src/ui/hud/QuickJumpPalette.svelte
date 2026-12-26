@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
 
   import {
+    countSearchFilterMatches,
     createRoadmapSearchIndex,
     searchRoadmapNodes,
   } from '../../model/search-roadmap-nodes.ts';
@@ -29,6 +30,7 @@
   const isMac =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const noteShortcutLabel = isMac ? '⌘↵' : 'Ctrl+↵';
+  const listboxId = 'cr-quick-jump-listbox';
 
   let inputEl: HTMLInputElement | undefined = $state();
   let listEl: HTMLElement | undefined = $state();
@@ -36,18 +38,20 @@
   let activeFilter = $state<SearchFilterKind>('all');
   let activeIndex = $state(0);
   let isKeyboardNav = false;
+  let previouslyFocusedEl: HTMLElement | null = null;
 
   let searchIndex = $derived(createRoadmapSearchIndex(ui.data));
   let hasQuests = $derived(ui.data.sideQuests.length > 0);
   let hasReviews = $derived(searchIndex.entries.some(entry => entry.needsReview));
+  let tabCounts = $derived(countSearchFilterMatches(searchIndex, query));
   let filterTabs = $derived.by(() => {
-    const tabs: Array<{ id: SearchFilterKind; label: string }> = [
-      { id: 'all', label: 'All' },
-      { id: 'topic', label: 'Domains' },
-      { id: 'section', label: 'Sections' },
+    const tabs: Array<{ id: SearchFilterKind; label: string; count: number }> = [
+      { id: 'all', label: 'All', count: tabCounts.all },
+      { id: 'topic', label: 'Domains', count: tabCounts.topic },
+      { id: 'section', label: 'Sections', count: tabCounts.section },
     ];
-    if (hasQuests) tabs.push({ id: 'quest', label: 'Quests' });
-    if (hasReviews) tabs.push({ id: 'review', label: 'Review' });
+    if (hasQuests) tabs.push({ id: 'quest', label: 'Quests', count: tabCounts.quest });
+    if (hasReviews) tabs.push({ id: 'review', label: 'Review', count: tabCounts.review });
 
     return tabs;
   });
@@ -57,6 +61,9 @@
     searchRoadmapNodes(searchIndex, { query, filter: activeFilter }),
   );
   let activeResult = $derived(results[activeIndex] ?? null);
+  let activeOptionId = $derived(
+    activeResult ? `cr-jump-opt-${activeIndex}` : undefined,
+  );
   let canOpenMatchedNote = $derived(activeResult?.matchHint?.kind === 'note');
   let showGroupHeaders = $derived(!trimmedQuery && activeFilter === 'all');
   let firstQuestIndex = $derived(
@@ -76,11 +83,20 @@
 
   $effect(() => {
     if (!isOpen) return;
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    previouslyFocusedEl = activeEl instanceof HTMLElement ? activeEl : null;
     query = '';
     activeFilter = 'all';
     activeIndex = 0;
     isKeyboardNav = false;
     void tick().then(() => inputEl?.focus());
+
+    return () => {
+      if (previouslyFocusedEl?.isConnected) {
+        previouslyFocusedEl.focus();
+      }
+      previouslyFocusedEl = null;
+    };
   });
 
   $effect(() => {
@@ -165,78 +181,87 @@
       if (event.target === event.currentTarget) onClose();
     }}
   >
-    <div
-      class="w-full max-w-[740px] bg-cr-menu border border-cr-accent/65 rounded-cr-menu shadow-[0_16px_36px_rgba(0,0,0,0.7),0_0_0_1px_rgba(var(--cr-accent-rgb),0.14)] [clip-path:var(--cr-clip-menu)] flex flex-col overflow-hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick jump to roadmap node"
-    >
-      <div class="px-3.5 pt-2.5 pb-2 border-b border-cr-border bg-cr-drawer">
-        <QuickJumpInput
-          bind:value={query}
-          bind:inputEl
-          onKeydown={handleKeydown}
-          onClear={() => {
-            query = '';
-            inputEl?.focus();
-          }}
-        />
-
-        <QuickJumpFilterBar
-          tabs={filterTabs}
-          {activeFilter}
-          onSelect={handleSelectFilter}
-        />
-      </div>
-
-      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <div class="cr-chamfer-menu-wrap w-full max-w-[740px]">
       <div
-        bind:this={listEl}
-        tabindex="-1"
-        class="cr-jump-list max-h-[380px] overflow-y-auto p-1.5 flex flex-col gap-[3px] outline-none"
-        role="listbox"
-        onmousemove={() => {
-          isKeyboardNav = false;
-        }}
+        class="cr-chamfer-menu w-full"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick jump to roadmap node"
       >
-        {#if results.length === 0}
-          <div class="py-8 px-4 text-center font-cr-mono text-xs text-cr-dim">
-            {#if trimmedQuery}
-              NO RESULTS FOR "{trimmedQuery.toUpperCase()}"
+        <div class="cr-chamfer-menu-inner">
+          <div class="px-3.5 pt-2.5 pb-2 border-b border-cr-border bg-cr-drawer">
+            <QuickJumpInput
+              bind:value={query}
+              bind:inputEl
+              {listboxId}
+              activeDescendantId={activeOptionId}
+              onKeydown={handleKeydown}
+              onClear={() => {
+                query = '';
+                inputEl?.focus();
+              }}
+            />
+
+            <QuickJumpFilterBar
+              tabs={filterTabs}
+              {activeFilter}
+              hasQuery={trimmedQuery.length > 0}
+              onSelect={handleSelectFilter}
+            />
+          </div>
+
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+          <div
+            bind:this={listEl}
+            id={listboxId}
+            tabindex="-1"
+            class="cr-jump-list max-h-[380px] overflow-y-auto p-1.5 flex flex-col gap-[3px] outline-none"
+            role="listbox"
+            onmousemove={() => {
+              isKeyboardNav = false;
+            }}
+          >
+            {#if results.length === 0}
+              <div class="py-8 px-4 text-center font-cr-mono text-xs text-cr-dim">
+                {#if trimmedQuery}
+                  NO RESULTS FOR "{trimmedQuery.toUpperCase()}"
+                {:else}
+                  NO MATCHING ITEMS IN THIS FILTER
+                {/if}
+              </div>
             {:else}
-              NO MATCHING ITEMS IN THIS FILTER
+              {#each results as result, idx (`${result.entry.kind}:${result.entry.id}`)}
+                {#if showGroupHeaders && idx === 0 && result.entry.kind === 'topic'}
+                  <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1 px-2.5 pb-0.5 uppercase">
+                    DOMAINS ({topicCount})
+                  </div>
+                {:else if showGroupHeaders && idx === firstQuestIndex}
+                  <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-2.5 px-2.5 pb-0.5 uppercase border-t border-cr-border/60 mt-1">
+                    SIDE QUESTS ({questCount})
+                  </div>
+                {/if}
+                <QuickJumpResultRow
+                  optionId={`cr-jump-opt-${idx}`}
+                  entry={result.entry}
+                  matchHint={result.matchHint}
+                  query={trimmedQuery}
+                  isActive={idx === activeIndex}
+                  onHover={() => {
+                    if (!isKeyboardNav) activeIndex = idx;
+                  }}
+                  onSelect={openNote => handleSelectResult(result, openNote)}
+                />
+              {/each}
             {/if}
           </div>
-        {:else}
-          {#each results as result, idx (`${result.entry.kind}:${result.entry.id}`)}
-            {#if showGroupHeaders && idx === 0 && result.entry.kind === 'topic'}
-              <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-1 px-2.5 pb-0.5 uppercase">
-                DOMAINS ({topicCount})
-              </div>
-            {:else if showGroupHeaders && idx === firstQuestIndex}
-              <div class="font-cr-mono text-[9.5px] font-bold tracking-[0.14em] text-cr-muted pt-2.5 px-2.5 pb-0.5 uppercase border-t border-cr-border/60 mt-1">
-                SIDE QUESTS ({questCount})
-              </div>
-            {/if}
-            <QuickJumpResultRow
-              entry={result.entry}
-              matchHint={result.matchHint}
-              query={trimmedQuery}
-              isActive={idx === activeIndex}
-              onHover={() => {
-                if (!isKeyboardNav) activeIndex = idx;
-              }}
-              onSelect={openNote => handleSelectResult(result, openNote)}
-            />
-          {/each}
-        {/if}
-      </div>
 
-      <QuickJumpFooter
-        {canOpenMatchedNote}
-        {noteShortcutLabel}
-        summary={footerSummary}
-      />
+          <QuickJumpFooter
+            {canOpenMatchedNote}
+            {noteShortcutLabel}
+            summary={footerSummary}
+          />
+        </div>
+      </div>
     </div>
   </div>
 {/if}
