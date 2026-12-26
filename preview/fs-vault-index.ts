@@ -26,6 +26,7 @@ interface FsVaultIndex {
   folders: Map<string, FsFolderEntry>;
   files: Map<string, FsNoteEntry>;
   byBasename: Map<string, FsNoteEntry[]>;
+  rootReadError: string | null;
 }
 
 interface ResolveFsNoteOptions {
@@ -54,6 +55,7 @@ async function buildFsVaultIndex(vaultRootDir: string): Promise<FsVaultIndex> {
     folders: new Map(),
     files: new Map(),
     byBasename: new Map(),
+    rootReadError: null,
   };
 
   await scanDirectory({
@@ -61,6 +63,7 @@ async function buildFsVaultIndex(vaultRootDir: string): Promise<FsVaultIndex> {
     diskDir: resolvedRoot,
     virtualDir: rootLabel,
     folderName: rootLabel,
+    isRoot: true,
   });
 
   return index;
@@ -162,16 +165,21 @@ async function scanDirectory({
   diskDir,
   virtualDir,
   folderName,
+  isRoot = false,
 }: {
   index: FsVaultIndex;
   diskDir: string;
   virtualDir: string;
   folderName: string;
+  isRoot?: boolean;
 }): Promise<void> {
   let entries;
   try {
     entries = await readdir(diskDir, { withFileTypes: true });
-  } catch {
+  } catch (error) {
+    const message = formatFsError(error);
+    console.error(`[preview] Failed to read directory "${diskDir}": ${message}`);
+    if (isRoot) index.rootReadError = message;
     return;
   }
 
@@ -256,6 +264,15 @@ function pickClosestEntry(entries: FsNoteEntry[], sourceFolder: string): FsNoteE
 
   const sameFolder = entries.find(entry => entry.folderPath === sourceFolder);
   return sameFolder ?? entries[0];
+}
+
+function formatFsError(error: unknown): string {
+  if (error instanceof Error) {
+    const code = 'code' in error && typeof error.code === 'string' ? `${error.code}: ` : '';
+    return `${code}${error.message}`;
+  }
+
+  return String(error);
 }
 
 export {

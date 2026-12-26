@@ -38,6 +38,10 @@ async function startPreviewApp(): Promise<void> {
   if (!rootEl) return;
 
   const config = await fetchPreviewConfig();
+  if (config.vaultError) {
+    console.error('[preview] Vault read error:', config.vaultError);
+    showVaultErrorBanner(config.vaultError);
+  }
   const settings: RoadmapPluginSettings = {
     ...DEFAULT_SETTINGS,
     roadmapBasePath: config.defaultBasePath,
@@ -318,6 +322,26 @@ function syncThemeClass(rootEl: HTMLElement, activeTheme: GraphTheme): void {
   for (const candidate of getAvailableThemes()) {
     rootEl.classList.toggle(candidate.cssClass, candidate.id === activeTheme.id);
   }
+}
+
+function showVaultErrorBanner(message: string): void {
+  const banner = document.createElement('div');
+  banner.textContent = message;
+  banner.style.cssText = [
+    'position:fixed',
+    'left:16px',
+    'right:16px',
+    'bottom:16px',
+    'z-index:10000',
+    'padding:10px 14px',
+    'background:rgba(26,27,38,0.98)',
+    'border:1px solid #f7768e',
+    'color:#f7768e',
+    'font-family:"JetBrains Mono",ui-monospace,monospace',
+    'font-size:12px',
+    'line-height:1.45',
+  ].join(';');
+  document.body.appendChild(banner);
 }
 
 function connectLiveReload(): void {

@@ -1,5 +1,6 @@
 import esbuild from 'esbuild';
 import esbuildSvelte from 'esbuild-svelte';
+import { readdirSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
@@ -217,7 +218,22 @@ async function buildConfigResponse() {
     envFilePath: ENV_FILE_PATH,
   });
   if (!hasValidVault || !vaultRootDir) {
-    return { vaultRootDir: null, defaultBasePath: '', folders: [] };
+    return {
+      vaultRootDir: null,
+      defaultBasePath: '',
+      folders: [],
+      vaultError: 'Vault path is not configured or does not exist.',
+    };
+  }
+
+  const vaultError = checkDirectoryReadable(vaultRootDir);
+  if (vaultError) {
+    return {
+      vaultRootDir,
+      defaultBasePath: path.basename(vaultRootDir),
+      folders: [],
+      vaultError,
+    };
   }
 
   const rootLabel = path.basename(vaultRootDir);
@@ -240,7 +256,21 @@ async function buildConfigResponse() {
           activeBasePath: defaultBasePath,
         });
 
-  return { vaultRootDir, defaultBasePath, folders: resolvedFolders };
+  return { vaultRootDir, defaultBasePath, folders: resolvedFolders, vaultError: null };
+}
+
+function checkDirectoryReadable(dirPath) {
+  try {
+    readdirSync(dirPath);
+    return null;
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+    const message = error instanceof Error ? error.message : String(error);
+    if (code === 'EPERM' || code === 'EACCES') {
+      return `Permission denied (${code}) reading "${dirPath}". On macOS, grant this terminal app Files & Folders / Full Disk Access for CloudStorage, or pass --vault with a readable folder.`;
+    }
+    return `Unable to read "${dirPath}": ${message}`;
+  }
 }
 
 function logActiveVault(reason) {
@@ -252,6 +282,11 @@ function logActiveVault(reason) {
   lastLoggedVaultDir = vaultRootDir;
 
   if (hasValidVault && vaultRootDir) {
+    const readError = checkDirectoryReadable(vaultRootDir);
+    if (readError) {
+      console.error(`[preview] ${readError}`);
+      return;
+    }
     console.log(`[preview] Reading vault (read-only): ${vaultRootDir}`);
   } else if (rawVaultPath) {
     console.warn(`[preview] Configured vault path does not exist: ${vaultRootDir}`);

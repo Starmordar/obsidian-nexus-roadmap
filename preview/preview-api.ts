@@ -9,6 +9,7 @@ interface PreviewConfigResponse {
   vaultRootDir: string | null;
   defaultBasePath: string;
   folders: VaultFolderOption[];
+  vaultError?: string | null;
 }
 
 async function fetchPreviewConfig(): Promise<PreviewConfigResponse> {
