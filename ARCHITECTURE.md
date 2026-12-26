@@ -35,6 +35,8 @@ Dependency rule: **Pure layers** (`config`, `theme`, `model`, `parser`, `layout`
 | `src/settings/` | Obsidian | Plugin settings tab (`roadmap-setting-tab.ts`). |
 | `src/styles/` | CSS | Theme tokens & shared primitives (`base.css`) and Tailwind CSS v4 `@theme` mapping (`tailwind.css`); compiled & scoped under `.cyber-roadmap-view` into `styles.css` by `esbuild`. |
 | `icons/` | Assets | Standalone `100×100` SVG stencils imported as raw text via `esbuild`. |
+| `preview/` | Dev Harness | Standalone localhost browser preview (`server.mjs`, `mount-preview.ts`, `create-preview-actions.ts`, read-only `fs-vault-index.ts` / `load-fs-roadmap.ts` / `load-fs-side-quests.ts` / `list-fs-folder-options.ts`, `render-preview-markdown.ts`). |
+| `scripts/` | Build | Shared `esbuild` helpers (`create-tailwind-esbuild-plugin.mjs`) used by both `esbuild.config.mjs` and `preview/server.mjs`. |
 | `tests/` | Tests | `node --test` suites covering `parser`, `layout`, `format`, `theme`, `topic-visibility`, `resolve-graph-highlight`, `element-badge`, and `find-roadmap-target`. |
 
 ---
@@ -54,3 +56,4 @@ Dependency rule: **Pure layers** (`config`, `theme`, `model`, `parser`, `layout`
 | Change spotlight dimming, hover/selection rules, or wire draw priority | `src/model/resolve-graph-highlight.ts`, `tests/resolve-graph-highlight.test.ts` |
 | Edit HUD, folder picker, tooltip, or inspector drawer UI | `src/ui/*` |
 | Change view lifecycle, sidebar auto-collapse, or Markdown preview mounting | `src/view/*` |
+| Visually inspect UX/canvas in a browser without Obsidian (`npm run preview`) | `preview/*`, `scripts/create-tailwind-esbuild-plugin.mjs` |

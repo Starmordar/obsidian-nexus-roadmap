@@ -49,3 +49,10 @@ Opinionated **Tokyo Night Storm × Cyberpunk PCB** aesthetic:
 - `npm test` — Run all unit tests (`node --env-file-if-exists=.env --test tests/*.test.ts`).
 - `npm run build` — Type-check (`tsc -noEmit -skipLibCheck`) and build production `main.js` & `styles.css`.
 - `npm run dev` — Watch mode via `esbuild`.
+- `npm run preview` — Start the standalone browser preview server at `http://127.0.0.1:4173` (watch-mode `esbuild` + SSE auto-reload, strictly read-only against `TEST_VAULT_PATH` / `PREVIEW_VAULT_PATH` from `.env`, or override with `--vault <path>` / `--port <port>`).
+
+## Visual / UX Verification
+
+- When working on UX, layout, styling, Svelte UI, or PixiJS canvas changes, start `npm run preview` (as a background daemon) and visually inspect `http://127.0.0.1:4173` in a browser.
+- The harness mounts the real `SkillTreeApp.svelte`, `createPixiGraphEngine`, and shared Tailwind/Svelte CSS pipeline against local vault Markdown via `preview/` (`fs-vault-index.ts`, `load-fs-roadmap.ts`, `mount-preview.ts`, `server.mjs`).
+- Keep `src/graph/` and `src/ui/` free of `obsidian` imports so the standalone preview continues to work cleanly; note that Obsidian-only behaviors (`MarkdownRenderer`, sidebar auto-collapse, live vault file watchers, and `openLinkText`) are stubbed/approximated in `preview/`.
