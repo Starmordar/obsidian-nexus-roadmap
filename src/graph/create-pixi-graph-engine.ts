@@ -117,15 +117,18 @@ function createPixiGraphEngine({
     if (isInitialized || isDestroyed) return;
 
     const hostWin = canvasWrapper.ownerDocument.defaultView ?? window;
-    await app.init({
-      width: Math.max(1, canvasWrapper.clientWidth),
-      height: Math.max(1, canvasWrapper.clientHeight),
-      backgroundAlpha: 0,
-      antialias: true,
-      autoDensity: true,
-      resolution: Math.min(hostWin.devicePixelRatio || 1, 2),
-      preference: 'webgl',
-    });
+    await Promise.all([
+      preloadDocumentFonts(canvasWrapper.ownerDocument),
+      app.init({
+        width: Math.max(1, canvasWrapper.clientWidth),
+        height: Math.max(1, canvasWrapper.clientHeight),
+        backgroundAlpha: 0,
+        antialias: true,
+        autoDensity: true,
+        resolution: Math.min(hostWin.devicePixelRatio || 1, 2),
+        preference: 'webgl',
+      }),
+    ]);
 
     if (isDestroyed) {
       app.destroy(true, { children: true });
@@ -451,6 +454,24 @@ function createPixiGraphEngine({
     zoomOut,
     destroy,
   };
+}
+
+async function preloadDocumentFonts(doc: Document): Promise<void> {
+  const fontSet = doc.fonts;
+  if (!fontSet) return;
+
+  const loadTasks = Promise.allSettled([
+    fontSet.load('700 12px "Nexus Chakra Petch"'),
+    fontSet.load('600 12px "Nexus Inter"'),
+    fontSet.load('700 12px "Nexus JetBrains Mono"'),
+    fontSet.ready,
+  ]);
+  const timeout = new Promise<void>(resolve => {
+    const hostWin = doc.defaultView ?? window;
+    hostWin.setTimeout(resolve, 800);
+  });
+
+  await Promise.race([loadTasks, timeout]);
 }
 
 export { createPixiGraphEngine };

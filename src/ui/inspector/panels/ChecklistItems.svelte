@@ -142,6 +142,7 @@
                 {#each linkRows as { key: linkKey, link, chipLabel } (linkKey)}
                   <WikilinkChip
                     label={chipLabel}
+                    openTitle="Open {chipLabel} in Obsidian"
                     onPreview={event => handleChipClick(event, link)}
                     onOpenExternal={event => handleExternalClick(event, link)}
                   />

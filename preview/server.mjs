@@ -81,6 +81,7 @@ const esbuildContext = await esbuild.context({
   ],
   loader: {
     '.svg': 'text',
+    '.woff2': 'dataurl',
   },
 });
 
@@ -310,17 +311,11 @@ function buildIndexHtml() {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nexus Roadmap — Standalone Preview</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="/preview.css" />
     <style>
       :root {
-        --font-interface: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        --font-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --font-interface: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-monospace: ui-monospace, SFMono-Regular, Menlo, monospace;
       }
 
       html, body, #app {

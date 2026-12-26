@@ -11,6 +11,9 @@
     "preview": "node preview/server.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@fontsource/chakra-petch": "^6.0.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.0.0",
     "builtin-modules": "^5.0.0",

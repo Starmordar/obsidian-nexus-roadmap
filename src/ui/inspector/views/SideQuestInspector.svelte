@@ -5,6 +5,7 @@
   import EmptyStateBox from '../../components/EmptyStateBox.svelte';
   import InspectorTabs from '../../components/InspectorTabs.svelte';
   import MiniProgressBar from '../../components/MiniProgressBar.svelte';
+  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
   import SvgArtwork from '../../components/SvgArtwork.svelte';
   import { getSkillTreeContext } from '../../state/ui-context.ts';
 
@@ -32,7 +33,7 @@
     if (quest.hasChecklist && quest.total > 0) {
       const progressPct = Math.round(quest.pct * 100);
       return {
-        summary: `${quest.done}/${quest.total} ITEMS · ${progressPct}% · READ-ONLY`,
+        summary: `${quest.done}/${quest.total} DONE · ${progressPct}% · READ-ONLY`,
         progressPct,
       };
     }
@@ -84,15 +85,11 @@
     </button>
     <div class="flex items-center gap-2">
       {#if quest.hasChecklist && quest.sourcePath}
-        <button
-          class="cr-open-obsidian-btn"
-          type="button"
-          title="Open roadmap note in Obsidian"
-          aria-label="Open roadmap note in Obsidian"
+        <OpenInObsidianButton
+          label="OPEN ROADMAP"
+          targetLabel="roadmap"
           onclick={handleOpenQuestSource}
-        >
-          OPEN ↗
-        </button>
+        />
       {/if}
       <DrawerCloseButton onclick={actions.onCloseDrawer} />
     </div>
@@ -149,7 +146,7 @@
       </p>
       {#if quest.linkedNotes.length > 0}
         <button
-          class="cr-open-obsidian-btn mt-3"
+          class="cr-action-btn mt-3"
           type="button"
           onclick={handleSwitchToNotes}
         >

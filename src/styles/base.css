@@ -6,9 +6,9 @@
 .cyber-roadmap-view,
 .cyber-roadmap-view.cr-theme-cyberpunk {
   /* Typography */
-  --cr-body: "Inter", var(--font-interface), system-ui, sans-serif;
-  --cr-display: "Chakra Petch", "Rajdhani", "Orbitron", var(--font-interface), sans-serif;
-  --cr-mono: "JetBrains Mono", var(--font-monospace), ui-monospace, monospace;
+  --cr-body: "Nexus Inter", "Inter", var(--font-interface), system-ui, sans-serif;
+  --cr-display: "Nexus Chakra Petch", "Chakra Petch", "Rajdhani", "Orbitron", var(--font-interface), sans-serif;
+  --cr-mono: "Nexus JetBrains Mono", "JetBrains Mono", var(--font-monospace), ui-monospace, monospace;
 
   /* Surfaces */
   --cr-bg-canvas: #141724;
@@ -409,7 +409,8 @@
   outline-offset: 2px;
 }
 
-.cyber-roadmap-view .cr-open-obsidian-btn {
+.cyber-roadmap-view .cr-open-obsidian-btn,
+.cyber-roadmap-view .cr-action-btn {
   background: rgba(var(--cr-accent-rgb), 0.1);
   border: 1px solid rgba(var(--cr-accent-rgb), 0.45);
   color: var(--cr-accent);
@@ -423,19 +424,30 @@
   height: auto;
 }
 
-.cyber-roadmap-view .cr-open-obsidian-btn:hover {
+.cyber-roadmap-view .cr-open-obsidian-btn:hover,
+.cyber-roadmap-view .cr-action-btn:hover {
   background: rgba(var(--cr-accent-rgb), 0.22);
   color: var(--cr-text-bright);
 }
 
+.cyber-roadmap-view .cr-action-btn:focus-visible {
+  outline: 2px solid var(--cr-accent);
+  outline-offset: 2px;
+}
+
 .cyber-roadmap-view .cr-badge-rev {
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
   font-family: var(--cr-mono);
   font-size: 10px;
-  font-weight: 800;
-  background: var(--cr-yellow);
-  border: 1px solid var(--cr-yellow);
-  color: var(--cr-yellow-ink);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  background: rgba(var(--cr-yellow-rgb), 0.12);
+  border: 1px solid rgba(var(--cr-yellow-rgb), 0.55);
+  color: var(--cr-yellow);
+  border-radius: 2px;
 }
 
 /* ========================================================================= */

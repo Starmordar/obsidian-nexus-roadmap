@@ -94,22 +94,26 @@
       class="cr-chamfer-card p-3"
       style="--cr-card-border: rgba(var(--cr-mint-rgb), 0.45); --cr-card-bg: color-mix(in srgb, var(--cr-mint) 6%, var(--cr-bg-surface));"
     >
-      <div class="font-cr-mono text-[10px] tracking-[0.12em] font-bold text-cr-mint">#REQUIRED</div>
+      <div class="font-cr-mono text-[10px] tracking-[0.12em] font-bold text-cr-mint">
+        {ui.theme.labels.requiredLabel.toUpperCase()}
+      </div>
       <div class="font-cr-display text-[26px] font-bold text-cr-text leading-[1.15] my-0.5">
         {Math.round(stats.reqPct * 100)}%
       </div>
-      <div class="font-cr-mono text-[11px] text-cr-muted">{stats.reqDone}/{stats.reqTotal} CHECKED</div>
+      <div class="font-cr-mono text-[11px] text-cr-muted">{stats.reqDone}/{stats.reqTotal} DONE</div>
       <MiniProgressBar percent={stats.reqPct * 100} color="var(--cr-mint)" spacingClass="mt-2" />
     </div>
     <div
       class="cr-chamfer-card p-3"
       style="--cr-card-border: rgba(var(--cr-violet-rgb), 0.45); --cr-card-bg: color-mix(in srgb, var(--cr-violet) 6%, var(--cr-bg-surface));"
     >
-      <div class="font-cr-mono text-[10px] tracking-[0.12em] font-bold text-cr-violet">#NICE</div>
+      <div class="font-cr-mono text-[10px] tracking-[0.12em] font-bold text-cr-violet">
+        {ui.theme.labels.optionalLabel.toUpperCase()}
+      </div>
       <div class="font-cr-display text-[26px] font-bold text-cr-text leading-[1.15] my-0.5">
         {Math.round(stats.nicePct * 100)}%
       </div>
-      <div class="font-cr-mono text-[11px] text-cr-muted">{stats.niceDone}/{stats.niceTotal} CHECKED</div>
+      <div class="font-cr-mono text-[11px] text-cr-muted">{stats.niceDone}/{stats.niceTotal} DONE</div>
       <MiniProgressBar percent={stats.nicePct * 100} color="var(--cr-violet)" spacingClass="mt-2" />
     </div>
   </div>

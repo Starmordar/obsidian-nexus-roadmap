@@ -26,6 +26,14 @@ describe('theme-registry & GraphTheme contract', () => {
     );
   });
 
+  it('exposes consistent priority and review labels on the Cyberpunk theme', () => {
+    assert.equal(CYBERPUNK_THEME.labels.reviewTag, 'REVIEW');
+    assert.equal(CYBERPUNK_THEME.labels.requiredTag, 'REQ');
+    assert.equal(CYBERPUNK_THEME.labels.optionalTag, 'OPT');
+    assert.equal(CYBERPUNK_THEME.labels.requiredLabel, 'Required');
+    assert.equal(CYBERPUNK_THEME.labels.optionalLabel, 'Optional');
+  });
+
   it('produces valid geometry paths and SVG fragments for the built-in Cyberpunk theme', () => {
     assert.ok(CYBERPUNK_THEME.shapes.centerOuterFrame(136).startsWith('M '));
     assert.ok(!CYBERPUNK_THEME.shapes.centerOuterFrame(136).includes('NaN'));

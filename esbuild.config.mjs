@@ -80,6 +80,7 @@ const context = await esbuild.context({
   ],
   loader: {
     ".svg": "text",
+    ".woff2": "dataurl",
   },
   minify: prod,
 });

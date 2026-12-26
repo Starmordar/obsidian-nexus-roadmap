@@ -5,6 +5,7 @@
   import DrawerCloseButton from '../../components/DrawerCloseButton.svelte';
   import InspectorTabs from '../../components/InspectorTabs.svelte';
   import MiniProgressBar from '../../components/MiniProgressBar.svelte';
+  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
   import { getSkillTreeContext } from '../../state/ui-context.ts';
 
   import ChecklistItems from '../panels/ChecklistItems.svelte';
@@ -55,7 +56,7 @@
 <div class="cr-drawer-header">
   <div class="flex items-start justify-between gap-2">
     <div class="min-w-0">
-      <div class="flex items-center gap-1.5 font-cr-mono text-[10.5px] text-cr-muted mb-1">
+      <div class="flex items-center flex-wrap gap-1.5 font-cr-mono text-[10.5px] text-cr-muted mb-1">
         <button
           class="cr-back-btn truncate"
           type="button"
@@ -63,25 +64,30 @@
         >
           ← {topic.label}
         </button>
-        <span aria-hidden="true">/</span>
-        <span class={[isReq ? 'text-cr-accent' : 'text-cr-violet', 'shrink-0']}>
-          {isReq ? '#required' : '#nice'}
+        <span
+          class={[
+            'py-px px-1.5 font-cr-mono text-[10px] font-semibold tracking-[0.04em] border rounded-[2px] shrink-0',
+            isReq
+              ? 'border-cr-border bg-cr-accent/8 text-cr-accent'
+              : 'border-cr-violet/50 bg-cr-violet/10 text-cr-violet',
+          ]}
+        >
+          {isReq ? ui.theme.labels.requiredTag : ui.theme.labels.optionalTag}
         </span>
+        {#if section.needsReview}
+          <span class="cr-badge-rev shrink-0">{ui.theme.labels.reviewTag}</span>
+        {/if}
       </div>
       <h2 class="m-0 font-cr-display text-lg font-bold tracking-[0.04em] text-cr-text leading-[1.25]">
         {section.label}
       </h2>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
-      <button
-        class="cr-open-obsidian-btn"
-        type="button"
-        title="Open section in Obsidian"
-        aria-label="Open section in Obsidian"
+      <OpenInObsidianButton
+        label="OPEN SECTION"
+        targetLabel="section"
         onclick={handleOpenSection}
-      >
-        OPEN ↗
-      </button>
+      />
       <DrawerCloseButton onclick={actions.onCloseDrawer} />
     </div>
   </div>
@@ -89,7 +95,7 @@
   <div>
     <div class="flex items-center justify-between font-cr-mono text-[11px] text-cr-muted mb-1">
       <span>
-        {stats.isEmpty ? 'UNMAPPED IN VAULT' : `${stats.done}/${stats.total} COMPLETED · READ-ONLY`}
+        {stats.isEmpty ? 'UNMAPPED STUB' : `${stats.done}/${stats.total} DONE · READ-ONLY`}
       </span>
       <span style="color: {statusTheme.art};">
         {stats.isEmpty ? ui.theme.labels.stubText : `${Math.round(stats.pct * 100)}%`}

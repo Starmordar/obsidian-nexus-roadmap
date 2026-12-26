@@ -103,7 +103,10 @@ interface ThemeLabels {
   newQuestTag: string;
   stubText: string;
   reviewTag: string;
+  requiredTag: string;
   optionalTag: string;
+  requiredLabel: string;
+  optionalLabel: string;
 }
 
 interface ThemeShapes {

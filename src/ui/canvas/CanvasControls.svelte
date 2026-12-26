@@ -12,6 +12,7 @@
     class="{chamferBtnClass} px-2.5 py-1.5 font-cr-mono text-[13px] text-cr-text hover:text-cr-text"
     type="button"
     title="Zoom In"
+    aria-label="Zoom In"
     onclick={actions.onZoomIn}
   >
     +
@@ -20,6 +21,7 @@
     class="{chamferBtnClass} px-2.5 py-1.5 font-cr-mono text-[13px] text-cr-text hover:text-cr-text"
     type="button"
     title="Zoom Out"
+    aria-label="Zoom Out"
     onclick={actions.onZoomOut}
   >
     −
@@ -27,6 +29,8 @@
   <button
     class="{chamferBtnClass} px-3 py-1.5 font-cr-display text-xs font-bold tracking-[0.06em] uppercase text-cr-accent hover:text-cr-text"
     type="button"
+    title="Fit graph to screen"
+    aria-label="Fit graph to screen"
     onclick={actions.onResetView}
   >
     FIT TO SCREEN
@@ -34,6 +38,8 @@
   <button
     class="{chamferBtnClass} px-3 py-1.5 font-cr-display text-xs font-bold tracking-[0.06em] uppercase text-cr-text hover:text-cr-text"
     type="button"
+    title={ui.allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
+    aria-label={ui.allCollapsed ? 'Expand all domains' : 'Collapse all domains'}
     onclick={actions.onToggleAllTopics}
   >
     {ui.allCollapsed ? 'EXPAND ALL' : 'COLLAPSE ALL'}

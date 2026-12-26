@@ -72,6 +72,7 @@ interface LinkedNoteReference {
   itemTitle: string;
   done: boolean;
   linkTarget: string;
+  marker?: 'arrow' | 'diamond';
 }
 
 interface LinkedNoteGroup {

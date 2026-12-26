@@ -15,6 +15,7 @@
   import DrawerCloseButton from '../../components/DrawerCloseButton.svelte';
   import EmptyStateBox from '../../components/EmptyStateBox.svelte';
   import InspectorTabs from '../../components/InspectorTabs.svelte';
+  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
   import { getSkillTreeContext } from '../../state/ui-context.ts';
 
   import LinkedNotesPanel from '../panels/LinkedNotesPanel.svelte';
@@ -55,6 +56,7 @@
         itemTitle: ref.sublabel ? `${ref.label} · ${ref.sublabel}` : ref.label,
         done: false,
         linkTarget: notePath,
+        marker: ref.kind === 'quest' ? 'diamond' : 'arrow',
       })),
     };
   }
@@ -160,7 +162,6 @@
       activeNotePath={ui.activeNotePath}
       highlightedHeading={ui.highlightedHeading}
       reloadVersion={ui.reloadVersion}
-      referencesLabel="REFERENCED IN"
       loadPreview={actions.loadPreview}
       renderMarkdown={actions.renderMarkdown}
       onSelectNote={actions.onSelectPreviewNote}
@@ -189,15 +190,11 @@
               </span>
             </button>
 
-            <button
-              class="cr-open-obsidian-btn shrink-0"
-              type="button"
-              title="Open {entry.noteName} in Obsidian"
-              aria-label="Open {entry.noteName} in Obsidian"
+            <OpenInObsidianButton
+              label={entry.isHeadingOnly ? 'OPEN SECTION' : 'OPEN NOTE'}
+              targetLabel={entry.noteName}
               onclick={event => handleOpenReviewClick(event, entry)}
-            >
-              OPEN ↗
-            </button>
+            />
           </div>
 
           {#if referenceRows.length > 0}

@@ -10,10 +10,11 @@
 
   interface Props {
     rows: NoteRow[];
+    reviewTag: string;
     onSelect: (event: MouseEvent, group: LinkedNoteGroup) => void;
   }
 
-  let { rows, onSelect }: Props = $props();
+  let { rows, reviewTag, onSelect }: Props = $props();
 </script>
 
 <div
@@ -58,7 +59,7 @@
 
       <span class="flex items-center gap-1.5 shrink-0">
         {#if group.needsReview}
-          <span class="cr-badge-rev">REV</span>
+          <span class="cr-badge-rev">{reviewTag}</span>
         {/if}
         {#if refCount > 0}
           <span class="py-px px-1.5 font-cr-mono text-[10px] bg-cr-drawer border border-cr-border text-cr-accent">

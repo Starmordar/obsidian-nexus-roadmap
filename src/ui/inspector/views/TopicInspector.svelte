@@ -7,6 +7,7 @@
   import DrawerCloseButton from '../../components/DrawerCloseButton.svelte';
   import EmptyStateBox from '../../components/EmptyStateBox.svelte';
   import MiniProgressBar from '../../components/MiniProgressBar.svelte';
+  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
   import SvgArtwork from '../../components/SvgArtwork.svelte';
   import { getSkillTreeContext } from '../../state/ui-context.ts';
 
@@ -73,15 +74,11 @@
     </button>
     <div class="flex items-center gap-2">
       {#if topic.hasRoadmapFile && topic.sourcePath}
-        <button
-          class="cr-open-obsidian-btn"
-          type="button"
-          title="Open roadmap note in Obsidian"
-          aria-label="Open roadmap note in Obsidian"
+        <OpenInObsidianButton
+          label="OPEN ROADMAP"
+          targetLabel="roadmap"
           onclick={handleOpenTopicRoadmap}
-        >
-          OPEN ↗
-        </button>
+        />
       {/if}
       <DrawerCloseButton onclick={actions.onCloseDrawer} />
     </div>
@@ -103,7 +100,7 @@
         {#if stats.totalItems === 0}
           UNMAPPED STUB
         {:else}
-          {stats.totalDone}/{stats.totalItems} ITEMS · {Math.round(stats.totalPct * 100)}%
+          {stats.totalDone}/{stats.totalItems} DONE · {Math.round(stats.totalPct * 100)}%
         {/if}
       </div>
       <MiniProgressBar
@@ -117,7 +114,7 @@
 
 <div class="cr-drawer-body">
   {#if !topic.hasRoadmapFile || topic.sections.length === 0}
-    <EmptyStateBox title="UNMAPPED DOMAIN STUB">
+    <EmptyStateBox title="UNMAPPED STUB">
       <p class="text-xs text-cr-muted mt-1.5 mb-0 leading-[1.5]">
         {#if topic.folder}
           No <code>{ui.settings.roadmapFilename}</code> found in
@@ -185,18 +182,18 @@
               {/if}
               <span
                 class={[
-                  'py-0.5 px-1.5 font-cr-mono text-[10px] border',
+                  'py-px px-1.5 font-cr-mono text-[10px] font-semibold tracking-[0.04em] border rounded-[2px]',
                   isReq
-                    ? 'border-cr-border text-cr-accent'
-                    : 'border-cr-violet/50 text-cr-violet',
+                    ? 'border-cr-border bg-cr-accent/8 text-cr-accent'
+                    : 'border-cr-violet/50 bg-cr-violet/10 text-cr-violet',
                 ]}
               >
-                {isReq ? '#REQ' : `#${ui.theme.labels.optionalTag}`}
+                {isReq ? ui.theme.labels.requiredTag : ui.theme.labels.optionalTag}
               </span>
             </div>
           </div>
           <div class="flex items-center justify-between font-cr-mono text-[11px] text-cr-muted mt-1">
-            <span>{secStats.isEmpty ? 'UNMAPPED STUB' : `${secStats.done}/${secStats.total} CHECKED`}</span>
+            <span>{secStats.isEmpty ? 'UNMAPPED STUB' : `${secStats.done}/${secStats.total} DONE`}</span>
             <span style="color: {secTheme.art};">
               {secStats.isEmpty ? '--' : `${Math.round(secStats.pct * 100)}%`}
             </span>

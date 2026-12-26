@@ -29,6 +29,7 @@
     class="py-[3px] px-1.5 bg-cr-deep border border-cr-border text-cr-muted font-cr-mono text-[10px] rounded-r-[2px] rounded-l-none cursor-pointer shadow-none h-auto hover:bg-cr-surface-hover hover:border-cr-accent hover:text-cr-accent"
     type="button"
     title={openTitle}
+    aria-label={openTitle}
     onclick={onOpenExternal}
   >
     ↗

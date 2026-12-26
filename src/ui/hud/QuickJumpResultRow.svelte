@@ -109,8 +109,8 @@
         <span class="cr-badge-rev">{ui.theme.labels.reviewTag}</span>
       {/if}
       {#if entry.priority === 'nice_to_have'}
-        <span class="py-px px-1 font-cr-mono text-[9.5px] border border-cr-violet/55 text-cr-violet">
-          #{ui.theme.labels.optionalTag}
+        <span class="py-px px-1.5 font-cr-mono text-[9.5px] font-semibold tracking-[0.04em] border border-cr-violet/55 bg-cr-violet/10 text-cr-violet rounded-[2px]">
+          {ui.theme.labels.optionalTag}
         </span>
       {/if}
       <span

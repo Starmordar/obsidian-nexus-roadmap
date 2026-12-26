@@ -1,6 +1,7 @@
 import { Plugin, addIcon } from 'obsidian';
 import type { WorkspaceLeaf } from 'obsidian';
 
+import './styles/fonts.css';
 import './styles/base.css';
 import './styles/tailwind.css';
 

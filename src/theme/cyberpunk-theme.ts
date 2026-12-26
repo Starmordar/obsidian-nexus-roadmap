@@ -149,7 +149,7 @@ function buildCyberpunkOuterOrbitBackdrop({
       <circle cx="0" cy="0" r="${outerOrbitR}" fill="none" stroke="#2ac3de" stroke-width="${strokeWidth}" stroke-dasharray="10,12" opacity="${ringOpacity}"/>
       ${secondaryRim}
       ${ticks}
-      <text fill="#7dcfff" opacity="${labelOpacity}" font-family="'JetBrains Mono', monospace" font-size="15" letter-spacing="6">
+      <text fill="#7dcfff" opacity="${labelOpacity}" font-family="'Nexus JetBrains Mono', 'JetBrains Mono', monospace" font-size="15" letter-spacing="6">
         <textPath href="#${outerOrbitArcId}" startOffset="50%" text-anchor="middle">OUTER ORBIT // SIDE QUESTS</textPath>
       </text>
     </g>
@@ -273,9 +273,9 @@ const CYBERPUNK_THEME: GraphTheme = {
   description: 'Tokyo Night Storm × Cyberpunk 2077 neural PCB skill tree.',
   cssClass: 'cr-theme-cyberpunk',
   fonts: {
-    display: "'Chakra Petch', sans-serif",
-    body: "'Inter', sans-serif",
-    mono: "'JetBrains Mono', monospace",
+    display: "'Nexus Chakra Petch', 'Chakra Petch', sans-serif",
+    body: "'Nexus Inter', 'Inter', sans-serif",
+    mono: "'Nexus JetBrains Mono', 'JetBrains Mono', monospace",
   },
   palette: {
     getStatusTheme: getCyberpunkStatusTheme,
@@ -307,9 +307,9 @@ const CYBERPUNK_THEME: GraphTheme = {
       serialDefault: '#787c99',
       serialReview: '#d9c809',
       barTrack: '#16161e',
-      revBadgeBg: '#fcee0a',
-      revBadgeStroke: '#141208',
-      revBadgeText: '#141208',
+      revBadgeBg: '#2b2511',
+      revBadgeStroke: '#fcee0a',
+      revBadgeText: '#fcee0a',
       collapseBg: '#1a1b26',
       collapseBorder: '#3b4261',
       collapseReviewBorder: '#fcee0a',
@@ -324,9 +324,9 @@ const CYBERPUNK_THEME: GraphTheme = {
       optChipBg: '#241e38',
       optChipBorder: '#bb9af7',
       optChipText: '#bb9af7',
-      revBadgeBg: '#fcee0a',
-      revBadgeStroke: '#141208',
-      revBadgeText: '#141208',
+      revBadgeBg: '#2b2511',
+      revBadgeStroke: '#fcee0a',
+      revBadgeText: '#fcee0a',
       emptyNiceFrac: '#9d7cd8',
       emptyDefaultFrac: '#565f89',
     },
@@ -358,8 +358,11 @@ const CYBERPUNK_THEME: GraphTheme = {
     doneQuestTag: '★ DONE',
     newQuestTag: 'NEW',
     stubText: 'STUB',
-    reviewTag: 'REV',
+    reviewTag: 'REVIEW',
+    requiredTag: 'REQ',
     optionalTag: 'OPT',
+    requiredLabel: 'Required',
+    optionalLabel: 'Optional',
   },
   shapes: {
     centerOuterFrame: radius => buildCyberCoreHousingPath(radius + 20),

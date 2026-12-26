@@ -74,10 +74,17 @@
           onclick={() => onSelectReference(ref, idx)}
         >
           <span
-            class={['shrink-0 text-[11px] leading-none', ref.done ? 'text-cr-mint' : 'text-cr-muted']}
+            class={[
+              'shrink-0 text-[11px] leading-none',
+              ref.marker
+                ? 'text-cr-yellow'
+                : ref.done
+                  ? 'text-cr-mint'
+                  : 'text-cr-muted',
+            ]}
             aria-hidden="true"
           >
-            {ref.done ? '✓' : '○'}
+            {ref.marker === 'diamond' ? '◆' : ref.marker === 'arrow' ? '→' : ref.done ? '✓' : '○'}
           </span>
           <span class="truncate">{@html formatMarkdownInline(refText)}</span>
         </button>

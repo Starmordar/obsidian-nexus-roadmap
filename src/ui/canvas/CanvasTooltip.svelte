@@ -64,10 +64,10 @@
   {#if ui.tooltip.type === 'center' && centerStats}
     <div class="font-cr-display font-bold text-sm text-cr-accent">{graphTitle} CORE</div>
     <div class="font-cr-mono text-[11px] text-cr-text mt-[3px]">
-      Required: {centerStats.reqDone}/{centerStats.reqTotal} ({Math.round(centerStats.reqPct * 100)}%)
+      {ui.theme.labels.requiredLabel}: {centerStats.reqDone}/{centerStats.reqTotal} ({Math.round(centerStats.reqPct * 100)}%)
     </div>
     <div class="font-cr-mono text-[11px] text-cr-violet mt-[3px]">
-      Nice to Have: {centerStats.niceDone}/{centerStats.niceTotal} ({Math.round(centerStats.nicePct * 100)}%)
+      {ui.theme.labels.optionalLabel}: {centerStats.niceDone}/{centerStats.niceTotal} ({Math.round(centerStats.nicePct * 100)}%)
     </div>
   {:else if ui.tooltip.type === 'topic' && topic && topicStats}
     <div class="font-cr-mono text-[10px] text-cr-muted">{topic.serial}</div>
@@ -76,7 +76,7 @@
       {#if !topic.hasRoadmapFile}
         No {ui.settings.roadmapFilename} in {topic.folder ?? topic.label}
       {:else}
-        {topicStats.totalDone}/{topicStats.totalItems} items complete · {topic.sections.length} sections
+        {topicStats.totalDone}/{topicStats.totalItems} done · {topic.sections.length} sections
       {/if}
     </div>
     {#if topicStats.reviewCount > 0}
@@ -89,9 +89,9 @@
     <div class="font-semibold text-[13.5px] text-cr-text">{foundSection.section.label}</div>
     <div class="text-cr-secondary mt-1 text-xs">
       {#if sectionStats.isEmpty}
-        Unmapped stub in vault
+        Unmapped stub
       {:else}
-        {sectionStats.done}/{sectionStats.total} checked off ({Math.round(sectionStats.pct * 100)}%)
+        {sectionStats.done}/{sectionStats.total} done ({Math.round(sectionStats.pct * 100)}%)
       {/if}
     </div>
     <div
@@ -100,7 +100,9 @@
         foundSection.section.priority === 'required' ? 'text-cr-accent' : 'text-cr-violet',
       ]}
     >
-      #{foundSection.section.priority}
+      {foundSection.section.priority === 'required'
+        ? ui.theme.labels.requiredLabel
+        : ui.theme.labels.optionalLabel}
     </div>
     {#if foundSection.section.needsReview}
       <div class="font-cr-mono text-[11px] text-cr-yellow mt-[3px]">● Needs Review</div>
@@ -114,13 +116,13 @@
           {#if quest.archived}
             ★ Completed · Archived
           {:else}
-            ★ Completed ({quest.done}/{quest.total} items)
+            ★ Completed ({quest.done}/{quest.total} done)
           {/if}
         {:else}
           ★ Completed · {quest.linkedNotes.length} note{quest.linkedNotes.length === 1 ? '' : 's'}
         {/if}
       {:else}
-        {quest.done}/{quest.total} items
+        {quest.done}/{quest.total} done
       {/if}
     </div>
   {/if}

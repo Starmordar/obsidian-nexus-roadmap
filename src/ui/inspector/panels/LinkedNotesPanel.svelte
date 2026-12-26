@@ -4,7 +4,9 @@
   import type { LinkedNoteGroup, LinkedNoteReference } from '../../../model/roadmap-types.ts';
 
   import EmptyStateBox from '../../components/EmptyStateBox.svelte';
+  import OpenInObsidianButton from '../../components/OpenInObsidianButton.svelte';
   import type { PreviewLoadResult, RenderMarkdownOptions } from '../../state/types.ts';
+  import { getSkillTreeContext } from '../../state/ui-context.ts';
 
   import LinkedNoteSwitcher from './LinkedNoteSwitcher.svelte';
   import NoteReferencesDisclosure from './NoteReferencesDisclosure.svelte';
@@ -51,6 +53,8 @@
     onOpenLink,
   }: Props = $props();
 
+  const { ui } = getSkillTreeContext();
+
   let previewEl: HTMLElement | undefined = $state();
   let loadedFile = $state<{ basename: string; path: string } | null>(null);
   let hasMarkdown = $state(false);
@@ -86,9 +90,10 @@
     }),
   );
 
-  let selectedNoteFilename = $derived(
-    selectedGroup ? `${loadedFile ? loadedFile.basename : selectedGroup.noteName}.md` : '',
+  let selectedNoteName = $derived(
+    selectedGroup ? (loadedFile ? loadedFile.basename : selectedGroup.noteName) : '',
   );
+  let selectedNoteFilename = $derived(selectedNoteName ? `${selectedNoteName}.md` : '');
   let resolvedSourcePath = $derived(loadedFile ? loadedFile.path : sourcePath);
   let openTarget = $derived.by(() => {
     if (!selectedGroup) return '';
@@ -193,7 +198,11 @@
   </EmptyStateBox>
 {:else}
   {#if noteRows.length > 1}
-    <LinkedNoteSwitcher rows={noteRows} onSelect={handleSelectCard} />
+    <LinkedNoteSwitcher
+      rows={noteRows}
+      reviewTag={ui.theme.labels.reviewTag}
+      onSelect={handleSelectCard}
+    />
   {/if}
 
   <div class="cr-chamfer-card shrink-0 p-4 flex flex-col gap-3">
@@ -203,19 +212,15 @@
           {selectedNoteFilename}
         </div>
         {#if selectedGroup.needsReview}
-          <span class="cr-badge-rev shrink-0">REV</span>
+          <span class="cr-badge-rev shrink-0">{ui.theme.labels.reviewTag}</span>
         {/if}
       </div>
-      <button
-        class="cr-open-obsidian-btn shrink-0"
-        type="button"
-        title="Open {selectedNoteFilename} in Obsidian"
-        aria-label="Open {selectedNoteFilename} in Obsidian"
+      <OpenInObsidianButton
+        label="OPEN NOTE"
+        targetLabel={selectedNoteName}
         onclick={event =>
           onOpenLink(openTarget, resolvedSourcePath, event.metaKey || event.ctrlKey)}
-      >
-        OPEN ↗
-      </button>
+      />
     </div>
 
     {#if showReferences && selectedGroup.references.length > 0}
@@ -239,7 +244,7 @@
     {#if !isLoading && !hasMarkdown}
       <div class="cr-md-preview markdown-rendered">
         <p class="text-xs text-cr-muted mt-1.5 mb-0 leading-[1.5]">
-          Note file not found in vault (or empty). Click <strong>OPEN ↗</strong> to locate it.
+          Note file not found in vault (or empty). Click <strong>OPEN NOTE ↗</strong> to locate it.
         </p>
       </div>
     {/if}

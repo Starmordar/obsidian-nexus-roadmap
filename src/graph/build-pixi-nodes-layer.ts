@@ -441,17 +441,20 @@ function buildTopicHubNode({
 
   // Review badge
   if (hasReview) {
+    const revLabel = `${theme.labels.reviewTag} ${stats.reviewCount}`;
+    const revWidth = Math.max(58, Math.round(revLabel.length * 6.2 + 14));
     const revBadge = buildBadgeChip({
-      x: -w / 2 + 24,
+      x: -w / 2 + revWidth / 2,
       y: h / 2 - 1,
-      width: 48,
+      width: revWidth,
       height: 19,
       bg: hub.revBadgeBg,
       stroke: hub.revBadgeStroke,
+      strokeAlpha: 0.78,
       textColor: hub.revBadgeText,
-      label: `${theme.labels.reviewTag} ${stats.reviewCount}`,
+      label: revLabel,
       fontFamily: theme.fonts.mono,
-      fontSize: 10,
+      fontSize: 9,
     });
     container.addChild(revBadge);
     pulsingTargets.push(revBadge);
@@ -811,17 +814,19 @@ function addSectionHeaderChips({
   }
 
   if (needsReview) {
+    const revWidth = 40;
     const revChip = buildBadgeChip({
-      x: cursorX + 14,
+      x: cursorX + revWidth / 2,
       y: chipCenterY,
-      width: 28,
+      width: revWidth,
       height: 13,
       bg: pill.revBadgeBg,
       stroke: pill.revBadgeStroke,
+      strokeAlpha: 0.78,
       textColor: pill.revBadgeText,
       label: theme.labels.reviewTag,
       fontFamily: theme.fonts.mono,
-      fontSize: 8.2,
+      fontSize: 7.8,
     });
     container.addChild(revChip);
     pulsingTargets.push(revChip);
@@ -937,16 +942,17 @@ function buildCompletedQuestNode({
 
   if (quest.needsReview) {
     const rev = buildBadgeChip({
-      x: 32,
-      y: -28,
-      width: 36,
+      x: 36,
+      y: -27,
+      width: 48,
       height: 17,
       bg: hub.revBadgeBg,
       stroke: hub.revBadgeStroke,
+      strokeAlpha: 0.78,
       textColor: hub.revBadgeText,
       label: theme.labels.reviewTag,
       fontFamily: theme.fonts.mono,
-      fontSize: 9.5,
+      fontSize: 8.5,
     });
     container.addChild(rev);
     pulsingTargets.push(rev);
@@ -1095,16 +1101,17 @@ function buildActiveQuestNode({
 
   if (quest.needsReview) {
     const rev = buildBadgeChip({
-      x: 34,
-      y: -26,
-      width: 36,
+      x: 38,
+      y: -24,
+      width: 48,
       height: 17,
       bg: hub.revBadgeBg,
       stroke: hub.revBadgeStroke,
+      strokeAlpha: 0.78,
       textColor: hub.revBadgeText,
       label: theme.labels.reviewTag,
       fontFamily: theme.fonts.mono,
-      fontSize: 9.5,
+      fontSize: 8.5,
     });
     container.addChild(rev);
     pulsingTargets.push(rev);
@@ -1323,7 +1330,7 @@ function buildBadgeChip({
       style: {
         fontFamily,
         fontSize,
-        fontWeight: '800',
+        fontWeight: '700',
         fill: textColor,
       },
       anchorX: 0.5,
