@@ -177,7 +177,7 @@
 }
 
 .cyber-roadmap-view .cr-chamfer-wrap:has(:focus-visible) {
-  filter: drop-shadow(0 0 7px rgba(var(--cr-accent-rgb), 0.5));
+  filter: drop-shadow(0 0 7px rgba(var(--cr-focus-rgb, var(--cr-accent-rgb)), 0.5));
 }
 
 .cyber-roadmap-view .cr-chamfer-btn,
@@ -273,7 +273,7 @@
 .cyber-roadmap-view button.cr-chamfer-btn:focus-visible,
 .cyber-roadmap-view button.cr-chamfer-trigger:focus-visible {
   --cr-stroke: 2px;
-  --cr-chamfer-border: var(--cr-accent);
+  --cr-chamfer-border: var(--cr-focus-color, var(--cr-accent));
 }
 
 /* ========================================================================= */
@@ -290,7 +290,8 @@
 .cyber-roadmap-view .cr-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  /* Extra bottom clearance so scrolled content stays above Obsidian's floating status bar */
+  padding: 16px 16px 48px;
   display: flex;
   flex-direction: column;
   gap: 12px;

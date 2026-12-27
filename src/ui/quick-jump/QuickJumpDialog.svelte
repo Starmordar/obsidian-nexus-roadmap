@@ -80,10 +80,10 @@
           />
           <QuickJumpFilterBar
             tabs={session.filterTabs}
-            activeFilter={session.activeFilter}
+            activeFilters={session.activeFilters}
             hasQuery={session.trimmedQuery.length > 0}
-            onSelect={next => {
-              session.selectFilter(next);
+            onToggle={next => {
+              session.toggleFilter(next);
               inputEl?.focus();
             }}
           />
@@ -98,7 +98,7 @@
           showGroupHeaders={session.showGroupHeaders}
           firstQuestIndex={session.firstQuestIndex}
           topicCount={ui.data.topics.length}
-          questCount={ui.data.sideQuests.length}
+          questCount={session.activeQuestCount}
           onMouseMoveList={() => session.handleMouseMove()}
           onHoverRow={idx => session.hoverRow(idx)}
           onSelectRow={handleSelectResult}

@@ -16,7 +16,9 @@ import {
   buildHighlightedSegments,
   buildQuickJumpFilterTabs,
   formatQuickJumpFooterSummary,
-  getNextFilterTab,
+  getActiveFilterTotal,
+  getNextFilterSelection,
+  toggleSearchFilter,
 } from '../src/ui/quick-jump/quick-jump-view-model.ts';
 import { getPlatformShortcuts } from '../src/ui/shared/platform.ts';
 
@@ -71,15 +73,36 @@ describe('quick-jump-view-model', () => {
       ['all', 'topic', 'section', 'quest', 'review'],
     );
     assert.equal(tabs[0].label, 'Overview');
-    assert.equal(getNextFilterTab(tabs, 'review', 1), 'all');
-    assert.equal(getNextFilterTab(tabs, 'all', -1), 'review');
+    assert.deepEqual([...getNextFilterSelection(tabs, new Set(['review']), 1)], []);
+    assert.deepEqual([...getNextFilterSelection(tabs, new Set(), -1)], ['review']);
+    assert.deepEqual([...getNextFilterSelection(tabs, new Set(['topic', 'quest']), 1)], []);
+  });
+
+  it('toggles multi-select filters and computes combined filter totals', () => {
+    let active = toggleSearchFilter(new Set(), 'topic');
+    active = toggleSearchFilter(active, 'quest');
+    assert.deepEqual([...active], ['topic', 'quest']);
+
+    assert.equal(
+      getActiveFilterTotal({ all: 8, topic: 3, section: 5, quest: 2, review: 1 }, active),
+      5,
+    );
+    assert.equal(
+      getActiveFilterTotal({ all: 8, topic: 1, section: 2, quest: 0, review: 3 }, new Set(['review'])),
+      3,
+    );
+
+    active = toggleSearchFilter(active, 'topic');
+    assert.deepEqual([...active], ['quest']);
+    active = toggleSearchFilter(active, 'all');
+    assert.deepEqual([...active], []);
   });
 
   it('formats overview, truncated, and match-count footer summaries', () => {
     assert.equal(
       formatQuickJumpFooterSummary({
         trimmedQuery: '',
-        activeFilter: 'all',
+        hasActiveFilters: false,
         resultCount: 5,
         activeTabTotal: 5,
         topicCount: 3,
@@ -90,7 +113,7 @@ describe('quick-jump-view-model', () => {
     assert.equal(
       formatQuickJumpFooterSummary({
         trimmedQuery: 'pg',
-        activeFilter: 'all',
+        hasActiveFilters: false,
         resultCount: 24,
         activeTabTotal: 30,
         topicCount: 3,
@@ -101,7 +124,7 @@ describe('quick-jump-view-model', () => {
     assert.equal(
       formatQuickJumpFooterSummary({
         trimmedQuery: 'mvcc',
-        activeFilter: 'section',
+        hasActiveFilters: true,
         resultCount: 1,
         activeTabTotal: 1,
         topicCount: 3,

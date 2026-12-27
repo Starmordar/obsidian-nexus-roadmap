@@ -81,7 +81,7 @@
   <div>
     <div class="flex items-center justify-between font-cr-mono text-[11px] text-cr-muted mb-1">
       <span>
-        {stats.isEmpty ? 'UNMAPPED STUB' : `${stats.done}/${stats.total} DONE · READ-ONLY`}
+        {stats.isEmpty ? 'UNMAPPED STUB' : `${stats.done}/${stats.total} DONE`}
       </span>
       <span class="cr-section-pct" style:--cr-tone={statusTheme.art}>
         {stats.isEmpty ? ui.theme.labels.stubText : `${Math.round(stats.pct * 100)}%`}

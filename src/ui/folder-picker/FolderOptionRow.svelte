@@ -37,19 +37,10 @@
     >
       {option.name}
     </span>
-    {#if isActive || option.roadmapCount > 0}
-      <div class="flex items-center gap-1.5 shrink-0">
-        {#if isActive}
-          <span class="font-cr-mono text-[9.5px] font-bold px-[5px] py-px border border-cr-yellow/70 bg-cr-yellow/14 text-cr-yellow shrink-0">
-            ACTIVE
-          </span>
-        {/if}
-        {#if option.roadmapCount > 0}
-          <span class="font-cr-mono text-[9.5px] font-bold px-[5px] py-px border border-cr-accent/50 bg-cr-accent/10 text-cr-accent shrink-0">
-            {option.roadmapCount} MAP{option.roadmapCount === 1 ? '' : 'S'}
-          </span>
-        {/if}
-      </div>
+    {#if option.roadmapCount > 0}
+      <span class="font-cr-mono text-[9.5px] font-bold px-[5px] py-px border border-cr-accent/50 bg-cr-accent/10 text-cr-accent shrink-0">
+        {option.roadmapCount} DOMAIN{option.roadmapCount === 1 ? '' : 'S'}
+      </span>
     {/if}
   </div>
   <div class="font-cr-mono text-[10px] text-cr-muted truncate w-full">{option.path}</div>

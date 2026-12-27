@@ -54,7 +54,7 @@
               </span>
               {#if option.roadmapCount > 0}
                 <span class="font-cr-mono text-[10px] font-bold px-1.5 py-0.5 border border-cr-accent/45 bg-cr-accent/12 text-cr-accent shrink-0">
-                  {option.roadmapCount} MAP{option.roadmapCount === 1 ? '' : 'S'}
+                  {option.roadmapCount} DOMAIN{option.roadmapCount === 1 ? '' : 'S'}
                 </span>
               {/if}
             </button>

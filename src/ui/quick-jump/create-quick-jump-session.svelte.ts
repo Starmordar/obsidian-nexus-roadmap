@@ -7,12 +7,16 @@ import {
 import type {
   RoadmapSearchResult,
   SearchFilterKind,
+  SearchFilterTag,
 } from '../../model/search-roadmap-nodes.ts';
 
 import {
+  EMPTY_SEARCH_FILTERS,
   buildQuickJumpFilterTabs,
   formatQuickJumpFooterSummary,
-  getNextFilterTab,
+  getActiveFilterTotal,
+  getNextFilterSelection,
+  toggleSearchFilter,
 } from './quick-jump-view-model.ts';
 import type { QuickJumpFilterTab } from './quick-jump-view-model.ts';
 
@@ -24,7 +28,7 @@ interface QuickJumpSessionOptions {
 
 class QuickJumpSession {
   query = $state('');
-  activeFilter = $state<SearchFilterKind>('all');
+  activeFilters = $state.raw<ReadonlySet<SearchFilterTag>>(EMPTY_SEARCH_FILTERS);
   activeIndex = $state(0);
   isKeyboardNav = false;
 
@@ -41,7 +45,9 @@ class QuickJumpSession {
   readonly data = $derived.by(() => this.getData());
   readonly searchIndex = $derived(createRoadmapSearchIndex(this.data));
   readonly trimmedQuery = $derived(this.query.trim());
-  readonly tabCounts = $derived(countSearchFilterMatches(this.searchIndex, this.query));
+  readonly tabCounts = $derived(
+    countSearchFilterMatches(this.searchIndex, this.query, this.activeFilters),
+  );
   readonly filterTabs = $derived<QuickJumpFilterTab[]>(
     buildQuickJumpFilterTabs({
       tabCounts: this.tabCounts,
@@ -51,7 +57,7 @@ class QuickJumpSession {
     }),
   );
   readonly results = $derived(
-    searchRoadmapNodes(this.searchIndex, { query: this.query, filter: this.activeFilter }),
+    searchRoadmapNodes(this.searchIndex, { query: this.query, filters: this.activeFilters }),
   );
   readonly safeActiveIndex = $derived(
     this.results.length === 0 ? 0 : Math.min(this.activeIndex, this.results.length - 1),
@@ -61,18 +67,22 @@ class QuickJumpSession {
     this.activeResult ? `cr-jump-opt-${this.safeActiveIndex}` : undefined,
   );
   readonly canOpenMatchedNote = $derived(this.activeResult?.matchHint?.kind === 'note');
-  readonly showGroupHeaders = $derived(!this.trimmedQuery && this.activeFilter === 'all');
+  readonly showGroupHeaders = $derived(!this.trimmedQuery && this.activeFilters.size === 0);
   readonly firstQuestIndex = $derived(
     this.showGroupHeaders ? this.results.findIndex(r => r.entry.kind === 'quest') : -1,
   );
+  readonly activeQuestCount = $derived(
+    this.data.sideQuests.filter(quest => quest.lifecycle !== 'completed').length,
+  );
+  readonly activeTabTotal = $derived(getActiveFilterTotal(this.tabCounts, this.activeFilters));
   readonly footerSummary = $derived(
     formatQuickJumpFooterSummary({
       trimmedQuery: this.trimmedQuery,
-      activeFilter: this.activeFilter,
+      hasActiveFilters: this.activeFilters.size > 0,
       resultCount: this.results.length,
-      activeTabTotal: this.tabCounts[this.activeFilter],
+      activeTabTotal: this.activeTabTotal,
       topicCount: this.data.topics.length,
-      questCount: this.data.sideQuests.length,
+      questCount: this.activeQuestCount,
     }),
   );
 
@@ -85,8 +95,8 @@ class QuickJumpSession {
     this.activeIndex = 0;
   }
 
-  selectFilter(next: SearchFilterKind): void {
-    this.activeFilter = next;
+  toggleFilter(target: SearchFilterKind): void {
+    this.activeFilters = toggleSearchFilter(this.activeFilters, target);
     this.activeIndex = 0;
   }
 
@@ -101,9 +111,9 @@ class QuickJumpSession {
   handleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Tab' && this.filterTabs.length > 1) {
       event.preventDefault();
-      this.activeFilter = getNextFilterTab(
+      this.activeFilters = getNextFilterSelection(
         this.filterTabs,
-        this.activeFilter,
+        this.activeFilters,
         event.shiftKey ? -1 : 1,
       );
       this.activeIndex = 0;

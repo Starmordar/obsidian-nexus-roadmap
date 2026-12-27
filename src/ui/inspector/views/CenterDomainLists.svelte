@@ -108,7 +108,7 @@
 </div>
 
 {#if hiddenTopicRows.length > 0}
-  <div class="flex flex-col gap-2 mt-2 pt-3 border-t border-dashed border-cr-border">
+  <div class="flex flex-col gap-2 mt-2 pt-3 border-t border-cr-border">
     <div class="font-cr-mono text-[11px] text-cr-muted tracking-[0.12em] uppercase">
       DISABLED DOMAINS ({hiddenTopicRows.length})
     </div>

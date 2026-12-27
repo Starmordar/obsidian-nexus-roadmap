@@ -3,6 +3,7 @@
   import { slugify } from '../../../parser/parse-wikilink.ts';
 
   import InlineMarkdown from '../../shared/InlineMarkdown.svelte';
+  import UiIcon from '../../shared/UiIcon.svelte';
 
   interface Props {
     references: LinkedNoteReference[];
@@ -36,7 +37,7 @@
 
 <div class="bg-cr-drawer/75 border border-cr-border/80 rounded-[2px]">
   <button
-    class="w-full flex items-center justify-between gap-2 py-1.5 px-2.5 bg-transparent border-0 shadow-none text-left cursor-pointer h-auto transition-colors duration-150 hover:bg-cr-surface-hover/60"
+    class="w-full flex items-center justify-between gap-2 py-1.5 px-2.5 bg-transparent border-0 rounded-none shadow-none hover:shadow-none text-left cursor-pointer h-auto transition-colors duration-150 hover:bg-cr-surface-hover/60"
     type="button"
     aria-expanded={isOpen}
     onclick={onToggle}
@@ -51,15 +52,14 @@
         </span>
       {/if}
     </span>
-    <span
-      class={[
-        'font-cr-mono text-[10px] text-cr-muted shrink-0 transition-transform duration-150',
-        isOpen && 'rotate-180 text-cr-accent',
-      ]}
-      aria-hidden="true"
-    >
-      ▾
-    </span>
+    <UiIcon
+      name="chevron-down"
+      className={[
+        'w-3.5 h-3.5 shrink-0 transition-[transform,color] duration-150',
+        isOpen ? 'rotate-180 text-cr-accent' : 'text-cr-muted',
+      ].join(' ')}
+      strokeWidth={2.2}
+    />
   </button>
 
   {#if isOpen}
@@ -67,9 +67,9 @@
       {#each referenceRows as { key, ref, idx, refText, isHighlighted } (key)}
         <button
           class={[
-            'w-full flex items-center gap-2 py-1 px-2 text-left bg-transparent border border-transparent rounded-[2px] shadow-none cursor-pointer h-auto text-[11.5px] transition-[background-color,border-color,color] duration-120',
+            'w-full flex items-center justify-start gap-2 py-1 px-2 text-left bg-transparent border border-transparent rounded-none shadow-none hover:shadow-none cursor-pointer h-auto text-[11.5px] transition-[background-color,border-color,color] duration-120',
             isHighlighted
-              ? 'bg-cr-accent/12 border-cr-accent/45 text-cr-bright'
+              ? 'bg-cr-accent/12 hover:bg-cr-accent/18 border-cr-accent/45 text-cr-bright'
               : ref.done
                 ? 'text-cr-text hover:bg-cr-surface-hover hover:text-cr-bright'
                 : 'text-cr-secondary hover:bg-cr-surface-hover hover:text-cr-text',

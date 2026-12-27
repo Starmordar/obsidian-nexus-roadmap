@@ -348,6 +348,96 @@ describe('search-roadmap-nodes', () => {
       review: 1,
     });
   });
+
+  it('hides completed side quests when query is empty but matches them when searching', () => {
+    const fixture = buildFixtureData();
+    fixture.sideQuests.push({
+      id: 'sq-archived-tls',
+      serial: 'SQ_02',
+      label: 'TLS Certificate Rotation',
+      folderPath: '- Side Quests/TLS Rotation/',
+      sourcePath: '- Side Quests/TLS Rotation/- Roadmap.md',
+      hasChecklist: true,
+      archived: false,
+      items: [],
+      linkedNotes: [],
+      needsReview: false,
+      total: 2,
+      done: 2,
+      pct: 1,
+      lifecycle: 'completed',
+      x: 540,
+      y: 340,
+    });
+
+    const index = createRoadmapSearchIndex(fixture);
+
+    assert.deepEqual(
+      searchRoadmapNodes(index, { query: '' }).map(r => r.entry.id),
+      ['topic-api', 'topic-cache', 'topic-db', 'sq-deadlock'],
+    );
+    assert.deepEqual(
+      searchRoadmapNodes(index, { query: '', filter: 'quest' }).map(r => r.entry.id),
+      ['sq-deadlock'],
+    );
+    assert.deepEqual(countSearchFilterMatches(index, ''), {
+      all: 4,
+      topic: 3,
+      section: 2,
+      quest: 1,
+      review: 2,
+    });
+
+    const searched = searchRoadmapNodes(index, { query: 'TLS' });
+    assert.deepEqual(
+      searched.map(r => r.entry.id),
+      ['sq-archived-tls'],
+    );
+    assert.equal(countSearchFilterMatches(index, 'TLS').quest, 1);
+  });
+
+  it('combines multiple filters (OR across kinds, AND with review) and computes faceted counts', () => {
+    const index = createRoadmapSearchIndex(buildFixtureData());
+
+    const domainsAndQuests = searchRoadmapNodes(index, {
+      query: '',
+      filters: ['topic', 'quest'],
+    });
+    assert.deepEqual(
+      domainsAndQuests.map(r => r.entry.id),
+      ['topic-db', 'topic-api', 'topic-cache', 'sq-deadlock'],
+    );
+
+    const reviewSections = searchRoadmapNodes(index, {
+      query: '',
+      filters: ['section', 'review'],
+    });
+    assert.deepEqual(
+      reviewSections.map(r => r.entry.id),
+      ['topic-api__0_rate'],
+    );
+
+    const reviewQuests = searchRoadmapNodes(index, {
+      query: '',
+      filters: ['quest', 'review'],
+    });
+    assert.deepEqual(reviewQuests, []);
+
+    assert.deepEqual(countSearchFilterMatches(index, '', ['review']), {
+      all: 4,
+      topic: 1,
+      section: 1,
+      quest: 0,
+      review: 2,
+    });
+    assert.deepEqual(countSearchFilterMatches(index, '', ['topic', 'quest']), {
+      all: 4,
+      topic: 3,
+      section: 2,
+      quest: 1,
+      review: 1,
+    });
+  });
 });
 
 describe('splitHighlightedText', () => {

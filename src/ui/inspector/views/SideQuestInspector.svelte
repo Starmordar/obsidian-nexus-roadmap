@@ -32,7 +32,7 @@
     if (quest.hasChecklist && quest.total > 0) {
       const progressPct = Math.round(quest.pct * 100);
       return {
-        summary: `${quest.done}/${quest.total} DONE · ${progressPct}% · READ-ONLY`,
+        summary: `${quest.done}/${quest.total} DONE · ${progressPct}%`,
         progressPct,
       };
     }

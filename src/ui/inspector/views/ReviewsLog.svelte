@@ -100,7 +100,7 @@
         <div class="cr-chamfer-card p-3">
           <div class="flex items-start justify-between gap-2">
             <button
-              class="flex-1 min-w-0 flex items-start gap-2.5 bg-transparent border-0 shadow-none p-0 text-left cursor-pointer h-auto group"
+              class="flex-1 min-w-0 flex items-start justify-start gap-2.5 bg-transparent hover:bg-transparent border-0 rounded-none shadow-none hover:shadow-none p-0 text-left cursor-pointer h-auto group"
               type="button"
               title={entry.isHeadingOnly
                 ? 'Open section in Obsidian'
@@ -127,7 +127,7 @@
             <div class="mt-2.5 ml-[18px] pl-2.5 border-l border-cr-border flex flex-col gap-1">
               {#each referenceRows as { key, ref, text, marker } (key)}
                 <button
-                  class="flex items-center justify-start w-full gap-1.5 py-0.5 px-0 bg-transparent border-0 shadow-none text-[11px] text-cr-muted text-left cursor-pointer h-auto max-w-full transition-colors duration-150 hover:text-cr-accent"
+                  class="flex items-center justify-start w-full gap-1.5 py-0.5 px-0 bg-transparent hover:bg-transparent border-0 rounded-none shadow-none hover:shadow-none text-[11px] text-cr-muted text-left cursor-pointer h-auto max-w-full transition-colors duration-150 hover:text-cr-accent"
                   type="button"
                   title="Jump to {text} on graph"
                   onclick={() => handleReferenceJump(ref)}

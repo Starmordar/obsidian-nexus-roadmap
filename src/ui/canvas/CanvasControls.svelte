@@ -65,8 +65,8 @@
         : 'text-cr-secondary hover:text-cr-accent',
     ]}
     type="button"
-    title="Legend & keyboard shortcuts"
-    aria-label="Legend and keyboard shortcuts"
+    title="Legend"
+    aria-label="Roadmap legend"
     aria-expanded={isLegendOpen}
     aria-controls="cr-canvas-legend"
     onclick={() => controller.toggleOverlay('legend')}

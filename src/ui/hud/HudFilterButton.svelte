@@ -27,6 +27,8 @@
   class={['cr-chamfer-wrap cr-filter-wrap shrink-0', isActive && 'is-active', isEmpty && 'is-empty']}
   style:--cr-filter-tone={tokens.tone}
   style:--cr-filter-rgb={tokens.rgb}
+  style:--cr-focus-color={tokens.tone}
+  style:--cr-focus-rgb={tokens.rgb}
   style:--cr-filter-ink={tokens.ink}
   style:--cr-filter-active-text={tokens.activeText}
   style:--cr-filter-idle-border={tokens.idleBorder}

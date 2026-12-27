@@ -7,6 +7,7 @@
     | 'eye-off'
     | 'check'
     | 'circle'
+    | 'chevron-down'
     | 'hexagon'
     | 'panel-right';
 
@@ -64,6 +65,8 @@
       <path d="M5 13l4 4L19 7" />
     {:else if name === 'circle'}
       <circle cx="12" cy="12" r="7" />
+    {:else if name === 'chevron-down'}
+      <path d="m6 9 6 6 6-6" />
     {:else if name === 'panel-right'}
       <rect x="3" y="4" width="18" height="16" rx="1.5" />
       <line x1="15" y1="4" x2="15" y2="20" />

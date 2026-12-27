@@ -48,7 +48,9 @@ function buildSearchEntries(data: VaultRoadmapData): RoadmapSearchEntry[] {
 
 function buildDefaultEntries(entries: RoadmapSearchEntry[]): RoadmapSearchEntry[] {
   const topics = entries.filter(entry => entry.kind === 'topic').toSorted(compareEntriesByLabel);
-  const quests = entries.filter(entry => entry.kind === 'quest').toSorted(compareEntriesByLabel);
+  const quests = entries
+    .filter(entry => entry.kind === 'quest' && !entry.isCompletedQuest)
+    .toSorted(compareEntriesByLabel);
 
   return [...topics, ...quests];
 }

@@ -2,6 +2,7 @@
   import { getGraphDisplayName, normalizeBasePathKey } from '../../model/topic-visibility.ts';
 
   import { outsideClick } from '../attachments/outside-click.ts';
+  import UiIcon from '../shared/UiIcon.svelte';
   import { getSkillTreeContext } from '../state/ui-context.ts';
 
   import FolderPickerMenu from './FolderPickerMenu.svelte';
@@ -67,15 +68,14 @@
       <span class="font-cr-display text-[13.5px] font-bold tracking-[0.07em] uppercase truncate">
         {displayName}
       </span>
-      <span
-        class={[
-          'font-cr-mono text-[11px] shrink-0 transition-[transform,color] duration-150',
-          isOpen ? 'rotate-180 text-cr-yellow' : 'text-cr-accent',
-        ]}
-        aria-hidden="true"
-      >
-        ▾
-      </span>
+      <UiIcon
+        name="chevron-down"
+        className={[
+          'w-3.5 h-3.5 shrink-0 text-cr-accent transition-transform duration-150',
+          isOpen ? 'rotate-180' : '',
+        ].join(' ')}
+        strokeWidth={2.2}
+      />
     </button>
   </span>
 

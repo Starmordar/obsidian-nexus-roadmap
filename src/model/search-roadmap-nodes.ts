@@ -10,6 +10,7 @@ import type { RoadmapSearchEntry, SearchNodeKind } from './build-roadmap-search-
 import type { VaultRoadmapData } from './roadmap-types.ts';
 
 type SearchFilterKind = 'all' | SearchNodeKind | 'review';
+type SearchFilterTag = SearchNodeKind | 'review';
 
 interface SearchMatchHint {
   kind: 'item' | 'note';
@@ -30,6 +31,7 @@ interface RoadmapSearchIndex {
 interface SearchRoadmapOptions {
   query: string;
   filter?: SearchFilterKind;
+  filters?: ReadonlySet<SearchFilterTag> | readonly SearchFilterTag[];
   limit?: number;
 }
 
@@ -44,6 +46,7 @@ const DEFAULT_SEARCH_LIMIT = 24;
 const SHORT_TOKEN_MAX_LENGTH = 3;
 const LEADING_INDEX_RE = /^\d+\.\s*/;
 const WORD_CHAR_RE = /[a-z0-9]/i;
+const EMPTY_FILTER_SET: ReadonlySet<SearchFilterTag> = new Set();
 
 const KIND_PRIORITY: Record<SearchNodeKind, number> = {
   topic: 0,
@@ -87,11 +90,12 @@ function createRoadmapSearchIndex(data: VaultRoadmapData): RoadmapSearchIndex {
  */
 function searchRoadmapNodes(
   index: RoadmapSearchIndex,
-  { query, filter = 'all', limit = DEFAULT_SEARCH_LIMIT }: SearchRoadmapOptions,
+  { query, filter = 'all', filters, limit = DEFAULT_SEARCH_LIMIT }: SearchRoadmapOptions,
 ): RoadmapSearchResult[] {
+  const activeFilters = normalizeActiveFilters(filter, filters);
   const trimmed = query.trim();
   if (!trimmed) {
-    return listDefaultResults(index, filter, limit);
+    return listDefaultResults(index, activeFilters, limit);
   }
 
   const queryLower = trimmed.toLowerCase();
@@ -99,8 +103,8 @@ function searchRoadmapNodes(
   const useStrictSubstring = tokens.every(token => token.length <= SHORT_TOKEN_MAX_LENGTH);
 
   const candidates = useStrictSubstring
-    ? searchBySubstring(index.entries, queryLower, tokens, filter)
-    : searchByFuse(index.fuse, trimmed, queryLower, tokens, filter);
+    ? searchBySubstring(index.entries, queryLower, tokens, activeFilters)
+    : searchByFuse(index.fuse, trimmed, queryLower, tokens, activeFilters);
 
   return candidates
     .toSorted(compareRankedCandidates)
@@ -109,21 +113,25 @@ function searchRoadmapNodes(
 }
 
 /**
- * Computes match counts across every Quick Jump filter tab for the given query
- * so the filter bar can display live counts without redundant searches per tab.
+ * Computes faceted match counts across every Quick Jump filter chip for the given query
+ * and active filter selection without running redundant searches per chip.
  */
 function countSearchFilterMatches(
   index: RoadmapSearchIndex,
   query: string,
+  activeFilters: ReadonlySet<SearchFilterTag> | readonly SearchFilterTag[] = EMPTY_FILTER_SET,
 ): Record<SearchFilterKind, number> {
+  const filterSet = normalizeActiveFilters(undefined, activeFilters);
   const trimmed = query.trim();
   const matchedEntries = trimmed
     ? searchRoadmapNodes(index, {
         query: trimmed,
-        filter: 'all',
         limit: Number.MAX_SAFE_INTEGER,
       }).map(result => result.entry)
     : index.entries;
+
+  const isReviewActive = filterSet.has('review');
+  const hasKindFilter = hasAnyKindFilter(filterSet);
 
   const counts: Record<SearchFilterKind, number> = {
     all: trimmed ? matchedEntries.length : index.defaultEntries.length,
@@ -134,8 +142,14 @@ function countSearchFilterMatches(
   };
 
   for (const entry of matchedEntries) {
-    counts[entry.kind] += 1;
-    if (entry.needsReview) counts.review += 1;
+    const isHiddenDoneQuest = !trimmed && entry.isCompletedQuest;
+    const matchesKindChip =
+      (!isReviewActive || entry.needsReview) && !(isHiddenDoneQuest && !isReviewActive);
+    if (matchesKindChip) counts[entry.kind] += 1;
+
+    const matchesReviewChip =
+      entry.needsReview && (!hasKindFilter || filterSet.has(entry.kind));
+    if (matchesReviewChip) counts.review += 1;
   }
 
   return counts;
@@ -143,13 +157,18 @@ function countSearchFilterMatches(
 
 function listDefaultResults(
   index: RoadmapSearchIndex,
-  filter: SearchFilterKind,
+  activeFilters: ReadonlySet<SearchFilterTag>,
   limit: number,
 ): RoadmapSearchResult[] {
+  const includesReview = activeFilters.has('review');
   const source =
-    filter === 'all'
+    activeFilters.size === 0
       ? index.defaultEntries
-      : index.entries.filter(entry => matchesFilter(entry, filter));
+      : index.entries.filter(
+          entry =>
+            matchesActiveFilters(entry, activeFilters) &&
+            !(entry.isCompletedQuest && !includesReview),
+        );
 
   return source.slice(0, limit).map(entry => ({
     entry,
@@ -161,12 +180,12 @@ function searchBySubstring(
   entries: RoadmapSearchEntry[],
   queryLower: string,
   tokens: string[],
-  filter: SearchFilterKind,
+  activeFilters: ReadonlySet<SearchFilterTag>,
 ): RankedCandidate[] {
   const candidates: RankedCandidate[] = [];
 
   for (const entry of entries) {
-    if (!matchesFilter(entry, filter)) continue;
+    if (!matchesActiveFilters(entry, activeFilters)) continue;
     if (!entryMatchesAllTokens(entry, tokens)) continue;
 
     const matchHint = findSubstringMatchHint(entry, tokens);
@@ -182,13 +201,13 @@ function searchByFuse(
   query: string,
   queryLower: string,
   tokens: string[],
-  filter: SearchFilterKind,
+  activeFilters: ReadonlySet<SearchFilterTag>,
 ): RankedCandidate[] {
   const candidates: RankedCandidate[] = [];
 
   for (const result of fuse.search(query)) {
     const entry = result.item;
-    if (!matchesFilter(entry, filter)) continue;
+    if (!matchesActiveFilters(entry, activeFilters)) continue;
 
     const hasLabelMatch = Boolean(result.matches?.some(match => match.key === 'label'));
     const matchHint = extractFuseMatchHint(entry, result.matches, tokens);
@@ -199,11 +218,35 @@ function searchByFuse(
   return candidates;
 }
 
-function matchesFilter(entry: RoadmapSearchEntry, filter: SearchFilterKind): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'review') return entry.needsReview;
+function normalizeActiveFilters(
+  filter?: SearchFilterKind,
+  filters?: ReadonlySet<SearchFilterTag> | readonly SearchFilterTag[],
+): ReadonlySet<SearchFilterTag> {
+  if (filters) {
+    return filters instanceof Set ? filters : new Set(filters);
+  }
+  if (filter && filter !== 'all') {
+    return new Set<SearchFilterTag>([filter]);
+  }
 
-  return entry.kind === filter;
+  return EMPTY_FILTER_SET;
+}
+
+function hasAnyKindFilter(activeFilters: ReadonlySet<SearchFilterTag>): boolean {
+  return (
+    activeFilters.has('topic') || activeFilters.has('section') || activeFilters.has('quest')
+  );
+}
+
+function matchesActiveFilters(
+  entry: RoadmapSearchEntry,
+  activeFilters: ReadonlySet<SearchFilterTag>,
+): boolean {
+  if (activeFilters.size === 0) return true;
+  if (hasAnyKindFilter(activeFilters) && !activeFilters.has(entry.kind)) return false;
+  if (activeFilters.has('review') && !entry.needsReview) return false;
+
+  return true;
 }
 
 function entryMatchesAllTokens(entry: RoadmapSearchEntry, tokens: string[]): boolean {
@@ -374,6 +417,7 @@ export type {
   RoadmapSearchIndex,
   RoadmapSearchResult,
   SearchFilterKind,
+  SearchFilterTag,
   SearchMatchHint,
   SearchNodeKind,
   SearchRoadmapOptions,

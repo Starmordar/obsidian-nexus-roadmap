@@ -2,6 +2,8 @@ import { splitHighlightedText } from '../../format/highlight-search-text.ts';
 import type {
   RoadmapSearchEntry,
   SearchFilterKind,
+  SearchFilterTag,
+  SearchNodeKind,
 } from '../../model/search-roadmap-nodes.ts';
 import type { GraphTheme } from '../../theme/theme-types.ts';
 
@@ -26,12 +28,15 @@ interface BuildFilterTabsOptions {
 
 interface FormatFooterSummaryOptions {
   trimmedQuery: string;
-  activeFilter: SearchFilterKind;
+  hasActiveFilters: boolean;
   resultCount: number;
   activeTabTotal: number;
   topicCount: number;
   questCount: number;
 }
+
+const NODE_KIND_FILTERS: readonly SearchNodeKind[] = ['topic', 'section', 'quest'];
+const EMPTY_SEARCH_FILTERS: ReadonlySet<SearchFilterTag> = new Set();
 
 function buildQuickJumpFilterTabs({
   tabCounts,
@@ -50,15 +55,43 @@ function buildQuickJumpFilterTabs({
   return tabs;
 }
 
+function toggleSearchFilter(
+  activeFilters: ReadonlySet<SearchFilterTag>,
+  target: SearchFilterKind,
+): ReadonlySet<SearchFilterTag> {
+  if (target === 'all') return new Set();
+
+  const next = new Set(activeFilters);
+  if (next.has(target)) {
+    next.delete(target);
+  } else {
+    next.add(target);
+  }
+
+  return next;
+}
+
+function getActiveFilterTotal(
+  tabCounts: Record<SearchFilterKind, number>,
+  activeFilters: ReadonlySet<SearchFilterTag>,
+): number {
+  if (activeFilters.size === 0) return tabCounts.all;
+
+  const selectedKinds = NODE_KIND_FILTERS.filter(kind => activeFilters.has(kind));
+  if (selectedKinds.length === 0) return tabCounts.review;
+
+  return selectedKinds.reduce((sum, kind) => sum + tabCounts[kind], 0);
+}
+
 function formatQuickJumpFooterSummary({
   trimmedQuery,
-  activeFilter,
+  hasActiveFilters,
   resultCount,
   activeTabTotal,
   topicCount,
   questCount,
 }: FormatFooterSummaryOptions): string {
-  const isOverview = !trimmedQuery && activeFilter === 'all';
+  const isOverview = !trimmedQuery && !hasActiveFilters;
   if (activeTabTotal > resultCount) {
     return isOverview
       ? `SHOWING ${resultCount} OF ${activeTabTotal}`
@@ -84,16 +117,21 @@ function buildHighlightedSegments(text: string, query: string): KeyedHighlightSe
   });
 }
 
-function getNextFilterTab(
+function getNextFilterSelection(
   tabs: QuickJumpFilterTab[],
-  activeFilter: SearchFilterKind,
+  activeFilters: ReadonlySet<SearchFilterTag>,
   delta: 1 | -1,
-): SearchFilterKind {
-  if (tabs.length <= 1) return activeFilter;
-  const idx = tabs.findIndex(tab => tab.id === activeFilter);
-  const safeIdx = idx >= 0 ? idx : 0;
+): ReadonlySet<SearchFilterTag> {
+  if (tabs.length <= 1) return activeFilters;
+  if (activeFilters.size > 1) return new Set();
 
-  return tabs[(safeIdx + delta + tabs.length) % tabs.length].id;
+  const [onlyFilter] = activeFilters;
+  const currentId: SearchFilterKind = activeFilters.size === 1 ? (onlyFilter ?? 'all') : 'all';
+  const idx = tabs.findIndex(tab => tab.id === currentId);
+  const safeIdx = idx >= 0 ? idx : 0;
+  const nextId = tabs[(safeIdx + delta + tabs.length) % tabs.length].id;
+
+  return nextId === 'all' ? new Set() : new Set([nextId]);
 }
 
 function getSearchEntryProgressColor(entry: RoadmapSearchEntry, theme: GraphTheme): string {
@@ -114,10 +152,13 @@ function getSearchEntryProgressColor(entry: RoadmapSearchEntry, theme: GraphThem
 }
 
 export {
+  EMPTY_SEARCH_FILTERS,
   buildHighlightedSegments,
   buildQuickJumpFilterTabs,
   formatQuickJumpFooterSummary,
-  getNextFilterTab,
+  getActiveFilterTotal,
+  getNextFilterSelection,
   getSearchEntryProgressColor,
+  toggleSearchFilter,
 };
 export type { KeyedHighlightSegment, QuickJumpFilterTab };
