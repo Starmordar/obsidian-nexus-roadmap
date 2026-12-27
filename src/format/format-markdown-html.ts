@@ -1,3 +1,13 @@
+import { Marked } from 'marked';
+import type { Token } from 'marked';
+
+import {
+  createNoteBodyMarkdown,
+  createObsidianNoteMarkdown,
+  escapeHtml,
+} from './markdown-renderers.ts';
+import { strongNestedEmExtension } from './markdown-safe-helpers.ts';
+
 type InlineMarkdownTokenKind = 'text' | 'code' | 'strong' | 'em';
 
 interface InlineMarkdownToken {
@@ -5,139 +15,131 @@ interface InlineMarkdownToken {
   text: string;
 }
 
-const INLINE_EMPHASIS_RE =
-  /\*\*([^*]+)\*\*|(^|[\s([{"'])__([^_\n]+?)__(?=$|[\s.,;:!?)\]}"'])|\*([^*\n]+)\*|(^|[\s([{"'])_([^_\n]+?)_(?=$|[\s.,;:!?)\]}"'])/g;
+const inlineLexerEngine = new Marked({ gfm: true, extensions: [strongNestedEmExtension] });
+const noteBodyMarkdown = createNoteBodyMarkdown();
+const obsidianNoteMarkdown = createObsidianNoteMarkdown();
 
-function escapeHtml(value: string): string {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
+/**
+ * Tokenizes inline Markdown (`code`, `**bold**`, `*italic*`, `_italic_`, escaped
+ * punctuation, etc.) via marked's inline lexer into flat tokens for UI rendering.
+ */
 function tokenizeMarkdownInline(text: string): InlineMarkdownToken[] {
-  const tokens: InlineMarkdownToken[] = [];
   const raw = String(text || '');
+  if (!raw) return [];
 
-  for (const segment of raw.split(/(`[^`]+`)/g)) {
-    if (!segment) continue;
-    if (segment.startsWith('`') && segment.endsWith('`') && segment.length > 2) {
-      tokens.push({ kind: 'code', text: segment.slice(1, -1) });
-      continue;
-    }
+  const markedTokens = inlineLexerEngine.Lexer.lexInline(raw, inlineLexerEngine.defaults);
+  const result: InlineMarkdownToken[] = [];
 
-    appendEmphasisTokens(segment, tokens);
+  for (const token of markedTokens) {
+    appendInlineToken(token, result);
   }
 
-  return tokens;
-}
-
-function appendEmphasisTokens(segment: string, tokens: InlineMarkdownToken[]): void {
-  INLINE_EMPHASIS_RE.lastIndex = 0;
-  let lastIndex = 0;
-
-  for (
-    let match = INLINE_EMPHASIS_RE.exec(segment);
-    match;
-    match = INLINE_EMPHASIS_RE.exec(segment)
-  ) {
-    const matchIndex = match.index;
-    const leadingPrefix = match[2] ?? match[5] ?? '';
-    const beforeEnd = matchIndex + leadingPrefix.length;
-
-    if (beforeEnd > lastIndex) {
-      tokens.push({ kind: 'text', text: segment.slice(lastIndex, beforeEnd) });
-    }
-
-    if (match[1] !== undefined) {
-      tokens.push({ kind: 'strong', text: match[1] });
-    } else if (match[3] !== undefined) {
-      tokens.push({ kind: 'strong', text: match[3] });
-    } else if (match[4] !== undefined) {
-      tokens.push({ kind: 'em', text: match[4] });
-    } else if (match[6] !== undefined) {
-      tokens.push({ kind: 'em', text: match[6] });
-    }
-
-    lastIndex = matchIndex + match[0].length;
-  }
-
-  if (lastIndex < segment.length) {
-    tokens.push({ kind: 'text', text: segment.slice(lastIndex) });
-  }
+  return result;
 }
 
 function formatMarkdownInline(text: string): string {
-  return tokenizeMarkdownInline(text)
-    .map(token => {
-      const escaped = escapeHtml(token.text);
-      if (token.kind === 'code') return `<code class="cr-code-pill">${escaped}</code>`;
-      if (token.kind === 'strong') return `<strong class="cr-strong">${escaped}</strong>`;
-      if (token.kind === 'em') return `<em class="cr-em">${escaped}</em>`;
-      return escaped;
-    })
-    .join('');
+  const raw = String(text || '');
+  if (!raw) return '';
+
+  return noteBodyMarkdown.parseInline(raw, { async: false });
 }
 
 /**
- * Converts a plain markdown note section body into lightweight read-only HTML
- * (fenced code blocks, blockquotes, bullet lists, and paragraphs).
+ * Converts a plain Markdown note section body into read-only HTML using marked
+ * (fenced/indented code blocks, blockquotes, lists, tables, inline formatting,
+ * and escaped raw HTML).
  */
 function formatNoteBodyHtml(body: string): string {
-  if (!body.trim()) return '';
+  const raw = String(body || '');
+  if (!raw.trim()) return '';
 
-  const lines = body.split('\n');
-  const htmlBlocks: string[] = [];
-  let inCode = false;
-  let codeLines: string[] = [];
-
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      if (!inCode) {
-        inCode = true;
-        codeLines = [];
-      } else {
-        htmlBlocks.push(buildCodePre(codeLines));
-        inCode = false;
-      }
-      continue;
-    }
-
-    if (inCode) {
-      codeLines.push(line);
-      continue;
-    }
-
-    htmlBlocks.push(formatBodyLine(line.trim()));
-  }
-
-  if (inCode && codeLines.length > 0) {
-    htmlBlocks.push(buildCodePre(codeLines));
-  }
-
-  return htmlBlocks.join('');
+  return noteBodyMarkdown.parse(raw, { async: false }).trim();
 }
 
-function formatBodyLine(trimmed: string): string {
-  if (!trimmed) return '<div class="cr-note-spacer"></div>';
+/**
+ * Renders full Obsidian-flavored Markdown (headings with `data-heading`,
+ * `[[wikilinks]]`, callouts, math, Mermaid cards, GFM tables, nested & task
+ * lists, fenced code blocks, escaped raw HTML) into safe read-only HTML.
+ */
+function renderObsidianNoteHtml(markdown: string): string {
+  const raw = String(markdown || '');
+  if (!raw.trim()) return '';
 
-  if (trimmed.startsWith('>')) {
-    const content = formatMarkdownInline(trimmed.replace(/^>\s?/, ''));
-    return `<blockquote class="cr-note-quote">${content}</blockquote>`;
-  }
-
-  if (/^[-*]\s+/.test(trimmed)) {
-    const content = formatMarkdownInline(trimmed.replace(/^[-*]\s+/, ''));
-    return `<div class="cr-note-bullet"><span class="cr-note-dot">•</span><span>${content}</span></div>`;
-  }
-
-  return `<p class="cr-note-p">${formatMarkdownInline(trimmed)}</p>`;
+  return obsidianNoteMarkdown.parse(raw, { async: false });
 }
 
-function buildCodePre(codeLines: string[]): string {
-  return `<pre class="cr-note-pre"><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`;
+function appendInlineToken(token: Token, target: InlineMarkdownToken[]): void {
+  if (token.type === 'codespan') {
+    target.push({ kind: 'code', text: String(token.text ?? '') });
+    return;
+  }
+
+  if (token.type === 'strong') {
+    target.push({ kind: 'strong', text: collectPlainText(token) });
+    return;
+  }
+
+  if (token.type === 'em') {
+    target.push({ kind: 'em', text: collectPlainText(token) });
+    return;
+  }
+
+  if (token.type === 'escape') {
+    pushTextToken(target, String(token.text ?? ''));
+    return;
+  }
+
+  if (token.type === 'br') {
+    pushTextToken(target, '\n');
+    return;
+  }
+
+  if (token.type === 'html') {
+    pushTextToken(target, String(token.raw ?? ''));
+    return;
+  }
+
+  if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
+    pushTextToken(target, collectPlainText(token));
+    return;
+  }
+
+  pushTextToken(target, String('text' in token && token.text !== undefined ? token.text : token.raw));
 }
 
-export { escapeHtml, formatMarkdownInline, formatNoteBodyHtml, tokenizeMarkdownInline };
+function collectPlainText(token: Token): string {
+  if (token.type === 'codespan' || token.type === 'escape') {
+    return String(token.text ?? '');
+  }
+
+  if (token.type === 'html') {
+    return String(token.raw ?? '');
+  }
+
+  if ('tokens' in token && Array.isArray(token.tokens) && token.tokens.length > 0) {
+    return token.tokens.map(child => collectPlainText(child)).join('');
+  }
+
+  return String('text' in token && token.text !== undefined ? token.text : token.raw);
+}
+
+function pushTextToken(target: InlineMarkdownToken[], text: string): void {
+  if (!text) return;
+
+  const prev = target[target.length - 1];
+  if (prev && prev.kind === 'text') {
+    prev.text += text;
+    return;
+  }
+
+  target.push({ kind: 'text', text });
+}
+
+export {
+  escapeHtml,
+  formatMarkdownInline,
+  formatNoteBodyHtml,
+  renderObsidianNoteHtml,
+  tokenizeMarkdownInline,
+};
 export type { InlineMarkdownToken, InlineMarkdownTokenKind };

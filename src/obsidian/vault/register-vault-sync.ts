@@ -1,8 +1,7 @@
 import type { App, Component } from 'obsidian';
 
-import type { RoadmapPluginSettings } from '../model/roadmap-types.ts';
-
-import { isPathRelevantToRoadmap } from './vault-paths.ts';
+import type { RoadmapPluginSettings } from '../../model/roadmap-types.ts';
+import { isPathRelevantToRoadmap } from '../../vault/vault-source.ts';
 
 interface RegisterVaultSyncOptions {
   app: App;

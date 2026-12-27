@@ -2,8 +2,8 @@ import type {
   RoadmapPluginSettings,
   VaultFolderOption,
   VaultRoadmapData,
-} from '../src/model/roadmap-types.ts';
-import type { PreviewLoadResult } from '../src/ui/state/types.ts';
+} from '../../src/model/roadmap-types.ts';
+import type { PreviewLoadResult } from '../../src/ui/state/types.ts';
 
 interface PreviewConfigResponse {
   vaultRootDir: string | null;
@@ -48,10 +48,7 @@ async function fetchNotePreview({
   sourcePath: string;
   resolvedPath?: string;
 }): Promise<PreviewLoadResult> {
-  const params = new URLSearchParams({
-    notePath,
-    sourcePath,
-  });
+  const params = new URLSearchParams({ notePath, sourcePath });
   if (resolvedPath) params.set('resolvedPath', resolvedPath);
 
   const response = await fetch(`/api/preview?${params.toString()}`);

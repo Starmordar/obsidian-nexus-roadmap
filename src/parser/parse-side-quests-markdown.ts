@@ -1,18 +1,11 @@
-import type {
-  ParsedBullet,
-  SideQuest,
-  SideQuestLifecycle,
-} from '../model/roadmap-types.ts';
+import type { Tokens } from 'marked';
 
-import { buildLinkedNotes, parseObsidianBullet } from './parse-bullet.ts';
-import { hasReviewFlag, slugify } from './parse-wikilink.ts';
+import type { ParsedBullet, SideQuest } from '../model/roadmap-types.ts';
 
-interface QuestLifecycleOptions {
-  hasChecklist: boolean;
-  done: number;
-  total: number;
-  archived: boolean;
-}
+import { buildSideQuestRecord, computeQuestLifecycle } from './build-side-quest.ts';
+import type { QuestLifecycleOptions } from './build-side-quest.ts';
+import { collectChecklistEntries, lexMarkdownBlocks } from './marked-utils.ts';
+import { parseBulletContent } from './parse-bullet.ts';
 
 interface ParseSideQuestsRoadmapOptions {
   markdown: string;
@@ -40,41 +33,25 @@ const ARCHIVED_TAG_RE = /(?:^|\s)#(?:archived|archive|done|completed)(?=\s|$)/i;
 const STRIP_QUEST_TAGS_RE =
   /\s*#(?:archived|archive|done|completed|required|nice_to_have|must|nice)(?=\s|$)/gi;
 
-function computeQuestLifecycle({
-  hasChecklist,
-  done,
-  total,
-  archived,
-}: QuestLifecycleOptions): SideQuestLifecycle {
-  if (archived) return 'completed';
-  if (!hasChecklist) return 'completed';
-  if (total > 0 && done === total) return 'completed';
-  if (done === 0) return 'new';
-
-  return 'in_progress';
-}
-
 /**
- * Parses a top-level `- Side Quests/- Roadmap.md` file where each `##` / `###` section
- * represents an individual Side Quest with checklist items.
+ * Parses a top-level `- Side Quests/- Roadmap.md` file where each `##`/`###`
+ * heading defines an individual Side Quest with its checklist items.
  */
 function parseSideQuestsRoadmapMarkdown({
   markdown,
   sourcePath,
   startIndex = 1,
 }: ParseSideQuestsRoadmapOptions): SideQuest[] {
-  const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
+  const tokens = lexMarkdownBlocks(markdown);
   const quests: SideQuest[] = [];
   let current: DraftQuest | null = null;
-  let inCodeFence = false;
 
   function flushCurrentQuest() {
     if (!current) return;
 
-    const seq = startIndex + quests.length;
     quests.push(
       buildSideQuestRecord({
-        seq,
+        seq: startIndex + quests.length,
         label: current.label,
         rawHeading: current.rawHeading,
         folderPath: sourcePath,
@@ -85,17 +62,10 @@ function parseSideQuestsRoadmapMarkdown({
     );
   }
 
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      inCodeFence = !inCodeFence;
-      continue;
-    }
-    if (inCodeFence) continue;
-
-    const headingMatch = line.match(/^#{2,3}\s+(.+)$/);
-    if (headingMatch) {
+  for (const token of tokens) {
+    if (token.type === 'heading' && (token.depth === 2 || token.depth === 3)) {
       flushCurrentQuest();
-      const rawHeading = headingMatch[1].trim();
+      const rawHeading = String(token.text || '').trim();
       current = {
         rawHeading,
         label: stripQuestHeading(rawHeading),
@@ -105,10 +75,9 @@ function parseSideQuestsRoadmapMarkdown({
       continue;
     }
 
-    if (!current) continue;
-
-    const bullet = parseObsidianBullet(line);
-    if (bullet) current.items.push(bullet);
+    if (current && token.type === 'list') {
+      current.items.push(...parseListBullets(token as Tokens.List));
+    }
   }
 
   flushCurrentQuest();
@@ -117,8 +86,7 @@ function parseSideQuestsRoadmapMarkdown({
 }
 
 /**
- * Parses a standalone Side Quest checklist file (`- Roadmap.md`)
- * inside a quest subfolder.
+ * Parses a standalone Side Quest checklist file (`- Roadmap.md`) inside a quest subfolder.
  */
 function parseSideQuestChecklistMarkdown({
   markdown,
@@ -128,19 +96,12 @@ function parseSideQuestChecklistMarkdown({
   archived,
   seqIndex,
 }: ParseSideQuestChecklistOptions): SideQuest {
-  const lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
   const items: ParsedBullet[] = [];
-  let inCodeFence = false;
 
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      inCodeFence = !inCodeFence;
-      continue;
+  for (const token of lexMarkdownBlocks(markdown)) {
+    if (token.type === 'list') {
+      items.push(...parseListBullets(token as Tokens.List));
     }
-    if (inCodeFence) continue;
-
-    const bullet = parseObsidianBullet(line);
-    if (bullet) items.push(bullet);
   }
 
   return buildSideQuestRecord({
@@ -154,54 +115,15 @@ function parseSideQuestChecklistMarkdown({
   });
 }
 
-interface BuildSideQuestRecordOptions {
-  seq: number;
-  label: string;
-  rawHeading: string;
-  folderPath: string;
-  sourcePath: string;
-  archived: boolean;
-  items: ParsedBullet[];
-}
+function parseListBullets(list: Tokens.List): ParsedBullet[] {
+  const bullets: ParsedBullet[] = [];
 
-function buildSideQuestRecord({
-  seq,
-  label,
-  rawHeading,
-  folderPath,
-  sourcePath,
-  archived,
-  items,
-}: BuildSideQuestRecordOptions): SideQuest {
-  const linkedNotes = buildLinkedNotes(items);
-  const total = items.length;
-  const done = items.filter(item => item.done).length;
-  const pct = total > 0 ? done / total : 0;
-  const lifecycle = computeQuestLifecycle({ hasChecklist: true, done, total, archived });
-  const needsReview =
-    hasReviewFlag(label) ||
-    hasReviewFlag(rawHeading) ||
-    linkedNotes.some(note => note.needsReview);
-  const serial = `SQ_${String(seq).padStart(2, '0')}`;
+  for (const entry of collectChecklistEntries(list)) {
+    const bullet = parseBulletContent(entry.done, entry.text);
+    if (bullet) bullets.push(bullet);
+  }
 
-  return {
-    id: `sq-${seq}-${slugify(label) || 'quest'}`,
-    serial,
-    label,
-    folderPath,
-    sourcePath,
-    hasChecklist: true,
-    archived,
-    items,
-    linkedNotes,
-    needsReview,
-    total,
-    done,
-    pct,
-    lifecycle,
-    x: 0,
-    y: 0,
-  };
+  return bullets;
 }
 
 function stripQuestHeading(rawHeading: string): string {

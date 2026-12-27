@@ -9,9 +9,9 @@ import { DEFAULT_SETTINGS, SKILL_TREE_VIEW_TYPE } from './config/plugin-config.t
 import { RIBBON_ICON_ID, RIBBON_ICON_SVG } from './config/topic-icons.ts';
 import type { RoadmapPluginHost, RoadmapPluginSettings } from './model/roadmap-types.ts';
 import { normalizeFolderVisibility } from './model/topic-visibility.ts';
-import { RoadmapSettingTab } from './settings/roadmap-setting-tab.ts';
+import { RoadmapSettingTab } from './obsidian/settings/roadmap-setting-tab.ts';
+import { SkillTreeView } from './obsidian/view/skill-tree-view.ts';
 import { getThemeById } from './theme/theme-registry.ts';
-import { SkillTreeView } from './view/skill-tree-view.ts';
 
 class NexusRoadmapPlugin extends Plugin implements RoadmapPluginHost {
   settings: RoadmapPluginSettings = {

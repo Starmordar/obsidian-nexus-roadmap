@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, watch } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, watch } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -46,6 +46,20 @@ function resolveVaultRoot({ cliVault, envFilePath }) {
   const hasValidVault = Boolean(vaultRootDir && existsSync(vaultRootDir));
 
   return { vaultRootDir, hasValidVault, rawVaultPath };
+}
+
+function checkDirectoryReadable(dirPath) {
+  try {
+    readdirSync(dirPath);
+    return null;
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+    const message = error instanceof Error ? error.message : String(error);
+    if (code === 'EPERM' || code === 'EACCES') {
+      return `Permission denied (${code}) reading "${dirPath}". On macOS, grant this terminal app Files & Folders / Full Disk Access for CloudStorage, or pass --vault with a readable folder.`;
+    }
+    return `Unable to read "${dirPath}": ${message}`;
+  }
 }
 
 function pickDefaultFolder(folders, rootLabel) {
@@ -96,4 +110,4 @@ function expandHomePath(rawPath) {
   return rawPath;
 }
 
-export { pickDefaultFolder, readDotEnvFile, resolveVaultRoot, watchEnvFile };
+export { checkDirectoryReadable, pickDefaultFolder, readDotEnvFile, resolveVaultRoot, watchEnvFile };

@@ -1,15 +1,10 @@
-import type {
-  LinkedNoteGroup,
-  ParsedBullet,
-  ParsedWikilink,
-} from '../model/roadmap-types.ts';
+import type { LinkedNoteGroup, ParsedBullet } from '../model/roadmap-types.ts';
 
-import { hasReviewFlag, parseSingleWikilink } from './parse-wikilink.ts';
+import { extractBulletLinks, findColonOutsideCode } from './extract-bullet-links.ts';
+import { hasReviewFlag } from './parse-wikilink.ts';
 
 const DENSE_BULLET_MIN_LENGTH = 62;
-const CHECKBOX_RE = /^-\s*\[([xX ])\]\s*(.*)$/;
-const TRAILING_LINKS_RE = /\s*(?:→|->)\s*((?:\[\[[^\]]+\]\](?:\s*[·,;]\s*|\s+)*)+)$/;
-const INLINE_LINK_RE = /(?:→|->)?\s*\[\[([^\]]+)\]\]/g;
+const CHECKBOX_RE = /^[-*+]\s*\[([xX ])\]\s*(.*)$/;
 const PART_TAG_RE = /^\*\(([^)]+)\)\*\s*(.*)$/;
 
 /**
@@ -21,8 +16,11 @@ function parseObsidianBullet(rawLine: string): ParsedBullet | null {
   const checkMatch = trimmed.match(CHECKBOX_RE);
   if (!checkMatch) return null;
 
-  const done = checkMatch[1].toLowerCase() === 'x';
-  const initialRest = checkMatch[2].trim();
+  return parseBulletContent(checkMatch[1].toLowerCase() === 'x', checkMatch[2]);
+}
+
+function parseBulletContent(done: boolean, rawContent: string): ParsedBullet | null {
+  const initialRest = String(rawContent || '').trim();
   if (!initialRest) return null;
 
   const { text: strippedText, links } = extractBulletLinks(initialRest);
@@ -86,58 +84,18 @@ function buildLinkedNotes(
   return Array.from(groupByPath.values());
 }
 
-function extractBulletLinks(rawText: string): { text: string; links: ParsedWikilink[] } {
-  const links: ParsedWikilink[] = [];
-  let rest = rawText;
-
-  // 1. Extract trailing wikilink block introduced by `→` or `->`
-  const trailingMatch = rest.match(TRAILING_LINKS_RE);
-  if (trailingMatch) {
-    const trailingSegment = trailingMatch[1];
-    trailingSegment.replace(/\[\[([^\]]+)\]\]/g, (_, inner: string) => {
-      const parsed = parseSingleWikilink(inner);
-      if (parsed) links.push(parsed);
-      return '';
-    });
-    rest = rest.slice(0, trailingMatch.index).trim();
-  }
-
-  // 2. Extract any remaining inline [[...]] wikilinks inside prose
-  const cleaned = rest
-    .replace(INLINE_LINK_RE, (fullMatch, inner: string, offset: number, src: string) => {
-      const parsed = parseSingleWikilink(inner);
-      if (parsed) links.push(parsed);
-
-      const after = src.slice(offset + fullMatch.length).trim();
-      const isTrailingArrow = /^(?:→|->)/.test(fullMatch.trim()) && (!after || /^[·,;]+$/.test(after));
-      if (isTrailingArrow) return '';
-
-      const display = parsed ? parsed.alias || parsed.heading || parsed.noteName : '';
-      return display ? ` ${display}` : '';
-    })
-    .replace(/\s{2,}/g, ' ')
-    .replace(/\s*([·,;]+)\s*$/, '')
-    .trim();
-
-  return { text: cleaned, links };
-}
-
 function extractPartTag(text: string): { partTag: string; remainder: string } {
   const match = text.match(PART_TAG_RE);
   if (!match || !match[2].trim()) {
     return { partTag: '', remainder: text };
   }
 
-  return {
-    partTag: match[1].trim(),
-    remainder: match[2].trim(),
-  };
+  return { partTag: match[1].trim(), remainder: match[2].trim() };
 }
 
 function splitDenseBullet(text: string): { title: string; details: string } {
-  const colonIdx = findColonOutsideBackticks(text);
-  const isDense = colonIdx > 0 && text.length > DENSE_BULLET_MIN_LENGTH;
-  if (!isDense) {
+  const colonIdx = findColonOutsideCode(text);
+  if (colonIdx <= 0 || text.length <= DENSE_BULLET_MIN_LENGTH) {
     return { title: text, details: '' };
   }
 
@@ -147,21 +105,4 @@ function splitDenseBullet(text: string): { title: string; details: string } {
   };
 }
 
-function findColonOutsideBackticks(text: string): number {
-  let inCode = false;
-
-  for (let i = 0; i < text.length - 1; i++) {
-    if (text[i] === '`') {
-      inCode = !inCode;
-      continue;
-    }
-
-    if (!inCode && text[i] === ':' && text[i + 1] === ' ') {
-      return i;
-    }
-  }
-
-  return -1;
-}
-
-export { buildLinkedNotes, parseObsidianBullet };
+export { buildLinkedNotes, parseBulletContent, parseObsidianBullet };

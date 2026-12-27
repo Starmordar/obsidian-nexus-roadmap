@@ -1,7 +1,7 @@
 import { Platform } from 'obsidian';
 import type { App, EventRef, WorkspaceLeaf } from 'obsidian';
 
-import { SKILL_TREE_VIEW_TYPE } from '../config/plugin-config.ts';
+import { SKILL_TREE_VIEW_TYPE } from '../../config/plugin-config.ts';
 
 interface SidebarFocusControllerOptions {
   app: App;

@@ -1,44 +1,45 @@
-import { TFile } from 'obsidian';
-import type { App } from 'obsidian';
-
 import { stripYamlFrontmatter } from '../parser/parse-note-preview.ts';
 
-import { resolveLinkedNoteFile } from './vault-paths.ts';
+import { resolveLinkedNote } from './vault-source.ts';
+import type { NotePreviewResult, VaultFileEntry, VaultSource } from './vault-source.ts';
 
 interface LoadNotePreviewOptions {
-  app: App;
+  source: VaultSource;
   notePath: string;
   sourcePath: string;
   resolvedPath?: string;
 }
 
 async function loadNotePreview({
-  app,
+  source,
   notePath,
   sourcePath,
   resolvedPath,
-}: LoadNotePreviewOptions): Promise<{ file: TFile | null; markdown: string }> {
-  const file = findPreviewFile({ app, notePath, sourcePath, resolvedPath });
+}: LoadNotePreviewOptions): Promise<NotePreviewResult> {
+  const file = findPreviewFile({ source, notePath, sourcePath, resolvedPath });
   if (!file) return { file: null, markdown: '' };
 
-  const rawMarkdown = await app.vault.cachedRead(file);
+  const rawMarkdown = await source.readFile(file.path);
   const markdown = stripYamlFrontmatter(rawMarkdown).trim();
 
-  return { file, markdown };
+  return {
+    file: { basename: file.basename, path: file.path },
+    markdown,
+  };
 }
 
 function findPreviewFile({
-  app,
+  source,
   notePath,
   sourcePath,
   resolvedPath,
-}: LoadNotePreviewOptions): TFile | null {
+}: LoadNotePreviewOptions): VaultFileEntry | null {
   if (resolvedPath) {
-    const resolved = app.vault.getAbstractFileByPath(resolvedPath);
-    if (resolved instanceof TFile) return resolved;
+    const resolved = source.getFile(resolvedPath);
+    if (resolved) return resolved;
   }
 
-  return resolveLinkedNoteFile({ app, notePath, sourcePath });
+  return resolveLinkedNote({ source, notePath, sourcePath });
 }
 
 export { loadNotePreview };

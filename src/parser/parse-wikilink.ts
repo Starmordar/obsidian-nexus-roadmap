@@ -13,6 +13,20 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
+/**
+ * Strips Markdown inline emphasis markers (`**`, `__`, `*`, `_`, `` ` ``) for
+ * clean display labels while preserving words, parentheses, and `snake_case`.
+ */
+function stripInlineEmphasis(value: string): string {
+  return String(value || '')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/(^|[\s([{"'])__([^_\n]+?)__(?=$|[\s.,;:!?)\]}"'])/g, '$1$2')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/(^|[\s([{"'])_([^_\n]+?)_(?=$|[\s.,;:!?)\]}"'])/g, '$1$2')
+    .trim();
+}
+
 function parseSingleWikilink(inner: string): ParsedWikilink | null {
   const trimmed = inner.trim();
   if (!trimmed) return null;
@@ -23,7 +37,7 @@ function parseSingleWikilink(inner: string): ParsedWikilink | null {
 
   const hashIdx = targetPart.indexOf('#');
   const notePath = (hashIdx >= 0 ? targetPart.slice(0, hashIdx) : targetPart).trim();
-  const heading = (hashIdx >= 0 ? targetPart.slice(hashIdx + 1) : '').trim();
+  const rawHeading = (hashIdx >= 0 ? targetPart.slice(hashIdx + 1) : '').trim();
   if (!notePath) return null;
 
   const segments = notePath.split('/');
@@ -34,8 +48,8 @@ function parseSingleWikilink(inner: string): ParsedWikilink | null {
     linkTarget: targetPart,
     notePath,
     noteName,
-    heading,
-    alias,
+    heading: stripInlineEmphasis(rawHeading),
+    alias: stripInlineEmphasis(alias),
   };
 }
 
@@ -44,4 +58,5 @@ export {
   hasReviewFlag,
   parseSingleWikilink,
   slugify,
+  stripInlineEmphasis,
 };
