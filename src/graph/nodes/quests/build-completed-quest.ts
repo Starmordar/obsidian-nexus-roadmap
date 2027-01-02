@@ -1,5 +1,6 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 
+import { getQuestLabelPillWidth } from '../../../layout/peripherals/quest-footprint.ts';
 import type { SideQuest } from '../../../model/roadmap-types.ts';
 import type { GraphTheme } from '../../../theme/theme-types.ts';
 import type { SvgTextureCache } from '../../draw/create-svg-texture-cache.ts';
@@ -97,9 +98,10 @@ function buildCompletedQuestNode({
     pulsingTargets.push(rev);
   }
 
+  const halfHitW = Math.max(70, Math.ceil(getQuestLabelPillWidth(quest.label) / 2));
   bindInteractiveNode({
     container,
-    hitArea: new Rectangle(-70, -45, 140, 112),
+    hitArea: new Rectangle(-halfHitW, -44, halfHitW * 2, 110),
     type: 'quest',
     id: quest.id,
     hoverFrame,

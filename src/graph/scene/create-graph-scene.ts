@@ -1,5 +1,7 @@
 import { Container } from 'pixi.js';
 
+import { getTopicStats } from '../../model/get-roadmap-stats.ts';
+import type { VaultRoadmapData } from '../../model/roadmap-types.ts';
 import type { SvgTextureCache } from '../draw/create-svg-texture-cache.ts';
 import { buildNodeKey } from '../nodes/bind-node-interaction.ts';
 import { buildNodesLayer } from '../nodes/build-nodes-layer.ts';
@@ -12,13 +14,18 @@ import type {
   RebuildPixiGraphOptions,
   SyncPixiVisualStateOptions,
 } from './scene-types.ts';
-import { syncSceneVisualState } from './sync-scene-visual-state.ts';
+import {
+  syncSceneHoverState,
+  syncSceneVisualState,
+  syncSceneZoomLod,
+} from './sync-scene-visual-state.ts';
 import type { SceneVisualIndex } from './sync-scene-visual-state.ts';
 
 interface GraphSceneController {
   container: Container;
   rebuild: (options: RebuildPixiGraphOptions) => void;
   syncVisualState: (options: SyncPixiVisualStateOptions) => void;
+  syncZoom: (zoomScale: number) => void;
   tick: (deltaSeconds: number) => void;
   isPointerOverInteractiveNode: () => boolean;
   clearHover: () => void;
@@ -30,10 +37,7 @@ interface CreateGraphSceneOptions {
   handlers: NodesLayerEventHandlers;
 }
 
-function createGraphScene({
-  textureCache,
-  handlers,
-}: CreateGraphSceneOptions): GraphSceneController {
+function createGraphScene({ textureCache, handlers }: CreateGraphSceneOptions): GraphSceneController {
   const container = new Container();
   let visualIndex: SceneVisualIndex | null = null;
   let pulseAnimator: PulseAnimator | null = null;
@@ -43,6 +47,7 @@ function createGraphScene({
   function clearHover(): void {
     if (!hoveredNodeKey) return;
     hoveredNodeKey = null;
+    if (visualIndex) syncSceneHoverState(visualIndex, null);
     handlers.onLeaveNode();
   }
 
@@ -56,21 +61,22 @@ function createGraphScene({
     const pcb = buildPcbLayer({ data, layoutMetrics, collapsedTopics, highlightMode, theme });
     const nodes = buildNodesLayer({
       data,
+      corePos: layoutMetrics.corePos,
       collapsedTopics,
       selectedTarget,
       highlightMode,
       theme,
       textureCache,
       handlers: {
-        onSelectNode: handlers.onSelectNode,
-        onToggleCollapse: handlers.onToggleCollapse,
+        ...handlers,
         onHoverNode: (type, id, event) => {
           hoveredNodeKey = buildNodeKey(type, id);
+          if (visualIndex) syncSceneHoverState(visualIndex, { type, id });
           handlers.onHoverNode(type, id, event);
         },
-        onMoveTooltip: handlers.onMoveTooltip,
         onLeaveNode: () => {
           hoveredNodeKey = null;
+          if (visualIndex) syncSceneHoverState(visualIndex, null);
           handlers.onLeaveNode();
         },
       },
@@ -78,13 +84,13 @@ function createGraphScene({
 
     pulseAnimator = createPulseAnimator({
       pulseTracks: pcb.pulseTracks,
-      trunkContainersByTopic: pcb.trunkContainersByTopic,
       pulsingTargets: nodes.pulsingTargets,
       orbitingDots: nodes.orbitingDots,
     });
 
     container.addChild(
       pcb.guideLayer,
+      pcb.silkscreenLayer,
       pcb.outerOrbitLayer,
       pcb.pcbLayer,
       pulseAnimator.layer,
@@ -94,11 +100,11 @@ function createGraphScene({
       nodes.questsLayer,
     );
 
+    const { reviewTopicIds, sectionToTopicId } = buildLookupMaps(data);
     visualIndex = {
-      pcb,
-      nodeRefs: nodes.nodeRefs,
+      pcb, nodeRefs: nodes.nodeRefs, pillLodRefs: nodes.pillLodRefs, reviewTopicIds, sectionToTopicId,
       lastSelectedKey: buildNodeKey(selectedTarget.type, selectedTarget.id),
-      lastHighlightMode: highlightMode,
+      lastHighlightMode: highlightMode, hoveredTarget: null, lastLodScale: -1, lodZoneBoost: 1,
     };
   }
 
@@ -112,9 +118,8 @@ function createGraphScene({
   return {
     container,
     rebuild,
-    syncVisualState: options => {
-      if (visualIndex) syncSceneVisualState(visualIndex, options);
-    },
+    syncVisualState: options => { if (visualIndex) syncSceneVisualState(visualIndex, options); },
+    syncZoom: zoomScale => { if (visualIndex) syncSceneZoomLod(visualIndex, zoomScale); },
     tick: deltaSeconds => {
       elapsedSeconds += deltaSeconds;
       pulseAnimator?.tick(elapsedSeconds);
@@ -123,6 +128,16 @@ function createGraphScene({
     clearHover,
     destroy,
   };
+}
+
+function buildLookupMaps(data: VaultRoadmapData) {
+  const reviewTopicIds = new Set<string>();
+  const sectionToTopicId = new Map<string, string>();
+  for (const topic of data.topics) {
+    if (getTopicStats(topic).reviewCount > 0) reviewTopicIds.add(topic.id);
+    for (const section of topic.sections) sectionToTopicId.set(section.id, topic.id);
+  }
+  return { reviewTopicIds, sectionToTopicId };
 }
 
 export { createGraphScene };

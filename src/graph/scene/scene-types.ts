@@ -4,6 +4,9 @@ import type { FocusBounds } from '../../layout/get-topic-focus-bounds.ts';
 import type { GraphHighlightMode } from '../../model/resolve-graph-highlight.ts';
 import type {
   ComputedLayoutMetrics,
+  LayoutDistributionVia,
+  LayoutSilkscreenZone,
+  LayoutTrunkTrace,
   SelectedTarget,
   VaultRoadmapData,
 } from '../../model/roadmap-types.ts';
@@ -18,12 +21,18 @@ interface PulseTrack {
   phase: number;
   topicId: string;
   isReview: boolean;
+  sourceContainer?: Container;
 }
 
 interface NodeVisualRef {
   container: Container;
   selectionFrame: Graphics;
   hoverFrame: Graphics;
+}
+
+interface PillLodRef {
+  detail: Container;
+  macroBlock: Graphics;
 }
 
 interface OrbitingDotRef {
@@ -36,6 +45,22 @@ interface OrbitingDotRef {
   speed: number;
 }
 
+interface LayoutTrunkVisual {
+  container: Container;
+  trace: LayoutTrunkTrace;
+}
+
+interface DistributionViaVisual {
+  container: Container;
+  via: LayoutDistributionVia;
+}
+
+interface SilkscreenZoneVisual {
+  container: Container;
+  zone: LayoutSilkscreenZone;
+  baseAlpha: number;
+}
+
 interface NodesLayerEventHandlers {
   onSelectNode: (target: SelectedTarget) => void;
   onToggleCollapse: (topicId: string) => void;
@@ -46,12 +71,14 @@ interface NodesLayerEventHandlers {
 
 interface PcbLayerBuildResult {
   guideLayer: Container;
+  silkscreenLayer: Container;
   outerOrbitLayer: Container;
   pcbLayer: Container;
-  trunkContainersByTopic: Map<string, Container>;
+  layoutTrunks: LayoutTrunkVisual[];
+  distributionVias: DistributionViaVisual[];
+  silkscreenZones: SilkscreenZoneVisual[];
   busTracesByTopic: Map<string, Graphics[]>;
   busJunctionsByTopic: Map<string, Graphics[]>;
-  tethersByQuest: Map<string, Graphics>;
   pulseTracks: PulseTrack[];
   syncOuterOrbitBackdrop: (highlightMode: GraphHighlightMode) => void;
 }
@@ -62,6 +89,7 @@ interface NodesLayerBuildResult {
   centerLayer: Container;
   questsLayer: Container;
   nodeRefs: Map<string, NodeVisualRef>;
+  pillLodRefs: PillLodRef[];
   pulsingTargets: Container[];
   orbitingDots: OrbitingDotRef[];
 }
@@ -104,15 +132,19 @@ interface PixiGraphEngine {
 }
 
 export type {
+  DistributionViaVisual,
+  LayoutTrunkVisual,
   NodesLayerBuildResult,
   NodesLayerEventHandlers,
   NodeVisualRef,
   OrbitingDotRef,
   PcbLayerBuildResult,
+  PillLodRef,
   PixiGraphEngine,
   PixiGraphEngineOptions,
   PulseTrack,
   RebuildPixiGraphOptions,
   SampledPolyline,
+  SilkscreenZoneVisual,
   SyncPixiVisualStateOptions,
 };

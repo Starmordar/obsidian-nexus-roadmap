@@ -1,4 +1,4 @@
-import { Container, Polygon } from 'pixi.js';
+import { Container, Graphics, Polygon } from 'pixi.js';
 
 import { PILL_H, PILL_W } from '../../../config/layout-config.ts';
 import { splitSectionLabel } from '../../../format/format-pill-label.ts';
@@ -10,7 +10,11 @@ import type { GraphTheme } from '../../../theme/theme-types.ts';
 import { createCrispText } from '../../draw/create-text-elements.ts';
 import { buildSelectionOverlays } from '../../draw/draw-node-primitives.ts';
 import { parseHexColor, parseSvgPathVertices } from '../../draw/parse-graph-geometry.ts';
-import type { NodesLayerEventHandlers, NodeVisualRef } from '../../scene/scene-types.ts';
+import type {
+  NodesLayerEventHandlers,
+  NodeVisualRef,
+  PillLodRef,
+} from '../../scene/scene-types.ts';
 import { bindInteractiveNode } from '../bind-node-interaction.ts';
 
 import { addPillTitleLines, addSectionHeaderChips } from './build-section-pill-parts.ts';
@@ -25,6 +29,10 @@ interface BuildSectionPillOptions {
   pulsingTargets: Container[];
 }
 
+interface BuildSectionPillResult extends NodeVisualRef {
+  lod: PillLodRef;
+}
+
 function buildSectionPillNode({
   section,
   selectedTarget,
@@ -32,7 +40,7 @@ function buildSectionPillNode({
   theme,
   handlers,
   pulsingTargets,
-}: BuildSectionPillOptions): NodeVisualRef {
+}: BuildSectionPillOptions): BuildSectionPillResult {
   const stats = getSectionStats(section);
   const isNice = section.priority === 'nice_to_have';
   const statusTheme = theme.palette.getStatusTheme({
@@ -61,6 +69,17 @@ function buildSectionPillNode({
     theme,
   });
 
+  // Pre-tessellated macro status block revealed at very zoomed-out LOD (< 0.25x).
+  const macroColor = parseHexColor(isNice && statusTheme.key === 'not_started' ? pill.niceStripe : statusTheme.border);
+  const macroBlock = new Graphics({ eventMode: 'none', visible: false })
+    .poly(frameVerts, true)
+    .fill({ color: macroColor, alpha: 0.34 })
+    .stroke({ color: macroColor, width: 3.4, alpha: 0.95 })
+    .rect(-PILL_W / 2 + 12, -5, Math.max(18, Math.round((PILL_W - 24) * (stats.isEmpty ? 0.25 : Math.max(0.25, stats.pct)))), 10)
+    .fill({ color: parseHexColor(statusTheme.bar), alpha: 0.9 });
+
+  const detailContainer = new Container({ eventMode: 'none', interactiveChildren: false });
+
   const { num, title } = splitSectionLabel(section.label);
   const container = new Container({
     x: section.x,
@@ -71,10 +90,10 @@ function buildSectionPillNode({
       needsReview: section.needsReview,
     }),
   });
-  container.addChild(frame);
+  container.addChild(frame, macroBlock, detailContainer);
 
   addSectionHeaderChips({
-    container,
+    container: detailContainer,
     num,
     isNice,
     needsReview: section.needsReview,
@@ -94,7 +113,7 @@ function buildSectionPillNode({
       ? pill.emptyNiceFrac
       : pill.emptyDefaultFrac
     : statusTheme.art;
-  container.addChild(
+  detailContainer.addChild(
     createCrispText({
       text: fracText,
       style: { fontFamily: theme.fonts.mono, fontSize: 10, fontWeight: '700', fill: fracColor },
@@ -105,7 +124,13 @@ function buildSectionPillNode({
     }),
   );
 
-  addPillTitleLines({ container, title, contentLeft, textFill: statusTheme.text, theme });
+  addPillTitleLines({
+    container: detailContainer,
+    title,
+    contentLeft,
+    textFill: statusTheme.text,
+    theme,
+  });
 
   const selectedHex =
     statusTheme.key === 'unmapped' || statusTheme.key === 'not_started'
@@ -132,8 +157,13 @@ function buildSectionPillNode({
     handlers,
   });
 
-  return { container, selectionFrame, hoverFrame };
+  return {
+    container,
+    selectionFrame,
+    hoverFrame,
+    lod: { detail: detailContainer, macroBlock },
+  };
 }
 
 export { buildSectionPillNode };
-export type { BuildSectionPillOptions };
+export type { BuildSectionPillOptions, BuildSectionPillResult };

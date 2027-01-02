@@ -67,7 +67,7 @@ function createPixiCamera(options: PixiCameraOptions): PixiCameraController {
   }
 
   function reset({ animate = false }: { animate?: boolean } = {}): void {
-    const target = calculateResetTransform(readViewport(), getLayoutMetrics().maxRadius);
+    const target = calculateResetTransform(readViewport(), getLayoutMetrics());
     hasUserAdjusted = false;
     if (animate) {
       animationTarget = target;

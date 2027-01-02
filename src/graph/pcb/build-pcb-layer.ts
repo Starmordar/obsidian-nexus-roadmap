@@ -7,18 +7,17 @@ import type { GraphHighlightMode } from '../../model/resolve-graph-highlight.ts'
 import type {
   ComputedLayoutMetrics,
   RoadmapTopic,
-  SideQuest,
-  StatusKey,
   VaultRoadmapData,
 } from '../../model/roadmap-types.ts';
 import type { GraphTheme } from '../../theme/theme-types.ts';
-import { createSampledPolyline, parseHexColor } from '../draw/parse-graph-geometry.ts';
-import type { PcbLayerBuildResult, PulseTrack } from '../scene/scene-types.ts';
+import type { PcbLayerBuildResult } from '../scene/scene-types.ts';
 
+import { buildDistributionVias } from './build-distribution-vias.ts';
 import { buildGuideRingsLayer } from './build-guide-rings.ts';
+import { buildLayoutTrunks } from './build-layout-trunks.ts';
 import { createOuterOrbitBackdrop } from './build-orbit-backdrops.ts';
+import { buildSilkscreenZonesLayer } from './build-silkscreen-zones.ts';
 import { buildTopicBusJunctions, buildTopicBusTraces } from './build-topic-bus.ts';
-import { buildQuestTether, buildTopicTrunk } from './build-trunk-and-tether.ts';
 
 interface BuildPcbLayerOptions {
   data: VaultRoadmapData;
@@ -34,7 +33,7 @@ interface PrioritizedWireEntry {
   container: Container;
 }
 
-const PCB_SUBLAYER = { questTether: 0, trunk: 1, busTraces: 2, busJunctions: 3 };
+const PCB_SUBLAYER = { trunk: 1, busTraces: 2, busJunctions: 3, vias: 4 };
 
 function buildPcbLayer({
   data,
@@ -43,45 +42,44 @@ function buildPcbLayer({
   highlightMode,
   theme,
 }: BuildPcbLayerOptions): PcbLayerBuildResult {
+  const reviewTopicIds = collectReviewTopicIds(data.topics);
   const outerOrbit = createOuterOrbitBackdrop({ layoutMetrics, highlightMode, theme });
+  const silkscreen = buildSilkscreenZonesLayer({
+    zones: layoutMetrics.silkscreenZones,
+    highlightMode,
+    reviewTopicIds,
+    theme,
+  });
   const pcbLayer = new Container({ eventMode: 'none', interactiveChildren: false });
 
-  const trunkContainersByTopic = new Map<string, Container>();
   const busTracesByTopic = new Map<string, Graphics[]>();
   const busJunctionsByTopic = new Map<string, Graphics[]>();
-  const tethersByQuest = new Map<string, Graphics>();
-  const pulseTracks: PulseTrack[] = [];
   const entries: PrioritizedWireEntry[] = [];
 
-  for (let topicIdx = 0; topicIdx < data.topics.length; topicIdx++) {
-    const topic = data.topics[topicIdx];
-    const { hasReview, isStubTopic, statusTheme } = resolveTopicWireStatus(topic, theme);
-    const priority = getWireRenderPriority(statusTheme.key);
+  const builtTrunks = buildLayoutTrunks({
+    traces: layoutMetrics.trunkTraces ?? [],
+    highlightMode,
+    reviewTopicIds,
+    theme,
+  });
+  for (const entry of builtTrunks.entries) {
+    entries.push({ ...entry, subLayer: PCB_SUBLAYER.trunk });
+  }
 
-    const { container: trunkContainer, centerPoints } = buildTopicTrunk({
-      topic,
-      hasReview,
-      isStubTopic,
-      statusTheme,
-      highlightMode,
-      theme,
-    });
-    trunkContainersByTopic.set(topic.id, trunkContainer);
-    entries.push({ priority, subLayer: PCB_SUBLAYER.trunk, container: trunkContainer });
+  const builtVias = buildDistributionVias({
+    vias: layoutMetrics.distributionVias,
+    highlightMode,
+    reviewTopicIds,
+    theme,
+  });
+  for (const entry of builtVias.entries) {
+    entries.push({ ...entry, subLayer: PCB_SUBLAYER.vias });
+  }
 
-    if (statusTheme.key === 'in_progress' || hasReview) {
-      pulseTracks.push({
-        polyline: createSampledPolyline(centerPoints),
-        color: parseHexColor(statusTheme.trace),
-        speed: hasReview ? 0.34 : 0.22,
-        phase: (topicIdx * 0.27) % 1,
-        topicId: topic.id,
-        isReview: hasReview,
-      });
-    }
-
+  for (const topic of data.topics) {
     if (collapsedTopics.has(topic.id)) continue;
 
+    const priority = getWireRenderPriority(resolveTopicStatusKey(topic, theme));
     const busTraces = buildTopicBusTraces(topic, highlightMode);
     if (busTraces.graphics.length > 0) {
       busTracesByTopic.set(topic.id, busTraces.graphics);
@@ -99,51 +97,40 @@ function buildPcbLayer({
     }
   }
 
-  for (const quest of data.sideQuests) {
-    const tether = buildQuestTether({ data, quest, highlightMode, theme });
-    if (!tether) continue;
-    tethersByQuest.set(quest.id, tether);
-    entries.push({
-      priority: getWireRenderPriority(getQuestWireStatusKey(quest)),
-      subLayer: PCB_SUBLAYER.questTether,
-      container: tether,
-    });
-  }
-
   const ordered = entries.toSorted((a, b) => a.priority - b.priority || a.subLayer - b.subLayer);
   for (const entry of ordered) pcbLayer.addChild(entry.container);
 
   return {
     guideLayer: buildGuideRingsLayer(layoutMetrics, theme),
+    silkscreenLayer: silkscreen.container,
     outerOrbitLayer: outerOrbit.container,
     pcbLayer,
-    trunkContainersByTopic,
+    layoutTrunks: builtTrunks.visuals,
+    distributionVias: builtVias.visuals,
+    silkscreenZones: silkscreen.visuals,
     busTracesByTopic,
     busJunctionsByTopic,
-    tethersByQuest,
-    pulseTracks,
+    pulseTracks: builtTrunks.pulseTracks,
     syncOuterOrbitBackdrop: outerOrbit.sync,
   };
 }
 
-function resolveTopicWireStatus(topic: RoadmapTopic, theme: GraphTheme) {
-  const stats = getTopicStats(topic);
-  const hasReview = stats.reviewCount > 0;
-  const statusTheme = theme.palette.getStatusTheme({
-    done: stats.totalDone,
-    total: stats.totalItems,
-    needsReview: hasReview,
-    isTopicHub: true,
-  });
-  const isStubTopic =
-    !topic.hasRoadmapFile || (stats.totalItems === 0 && topic.sections.length === 0);
-
-  return { hasReview, isStubTopic, statusTheme };
+function collectReviewTopicIds(topics: RoadmapTopic[]): Set<string> {
+  const reviewIds = new Set<string>();
+  for (const topic of topics) {
+    if (getTopicStats(topic).reviewCount > 0) reviewIds.add(topic.id);
+  }
+  return reviewIds;
 }
 
-function getQuestWireStatusKey(quest: SideQuest): StatusKey {
-  if (quest.needsReview) return 'review';
-  return quest.lifecycle === 'new' ? 'not_started' : 'in_progress';
+function resolveTopicStatusKey(topic: RoadmapTopic, theme: GraphTheme) {
+  const stats = getTopicStats(topic);
+  return theme.palette.getStatusTheme({
+    done: stats.totalDone,
+    total: stats.totalItems,
+    needsReview: stats.reviewCount > 0,
+    isTopicHub: true,
+  }).key;
 }
 
 export { buildPcbLayer };

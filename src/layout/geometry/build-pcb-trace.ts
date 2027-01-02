@@ -1,4 +1,4 @@
-import type { Point2D } from '../model/roadmap-types.ts';
+import type { Point2D } from '../../model/roadmap-types.ts';
 
 interface BuildPcbRibbonOptions {
   from: Point2D;
@@ -12,22 +12,16 @@ function buildPcbTracePathPoints(from: Point2D, to: Point2D): Point2D[] {
   const adx = Math.abs(dx);
   const ady = Math.abs(dy);
 
-  let raw: Point2D[];
-  if (adx > ady) {
-    const diag = ady;
-    const mx = from.x + Math.sign(dx) * (adx - diag) * 0.55;
-    const my = from.y;
-    const nx = mx + Math.sign(dx) * diag;
-    const ny = to.y;
-    raw = [from, { x: mx, y: my }, { x: nx, y: ny }, to];
-  } else {
-    const diag = adx;
-    const mx = from.x;
-    const my = from.y + Math.sign(dy) * (ady - diag) * 0.55;
-    const nx = to.x;
-    const ny = my + Math.sign(dy) * diag;
-    raw = [from, { x: mx, y: my }, { x: nx, y: ny }, to];
-  }
+  const raw: Point2D[] =
+    adx > ady
+      ? (() => {
+          const mx = from.x + Math.sign(dx) * (adx - ady) * 0.55;
+          return [from, { x: mx, y: from.y }, { x: mx + Math.sign(dx) * ady, y: to.y }, to];
+        })()
+      : (() => {
+          const my = from.y + Math.sign(dy) * (ady - adx) * 0.55;
+          return [from, { x: from.x, y: my }, { x: to.x, y: my + Math.sign(dy) * adx }, to];
+        })();
 
   return deduplicateAdjacentPoints(raw);
 }
@@ -81,20 +75,13 @@ function deduplicateAdjacentPoints(points: Point2D[]): Point2D[] {
 
 function hasShortSegment(points: Point2D[], minLength: number): boolean {
   for (let i = 0; i < points.length - 1; i++) {
-    const segLen = Math.hypot(
-      points[i + 1].x - points[i].x,
-      points[i + 1].y - points[i].y,
-    );
+    const segLen = Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
     if (segLen < minLength) return true;
   }
 
   return false;
 }
 
-/**
- * Offsets a polyline by perpendicular distance `offset` using exact miter joints
- * so parallel 45-degree PCB ribbon wires keep constant spacing around every bend.
- */
 function offsetPolyline(points: Point2D[], offset: number): Point2D[] {
   if (points.length < 2 || Math.abs(offset) < 1e-6) return points;
 
@@ -107,10 +94,7 @@ function offsetPolyline(points: Point2D[], offset: number): Point2D[] {
   }
 
   const out: Point2D[] = [
-    {
-      x: points[0].x + normals[0].x * offset,
-      y: points[0].y + normals[0].y * offset,
-    },
+    { x: points[0].x + normals[0].x * offset, y: points[0].y + normals[0].y * offset },
   ];
 
   for (let i = 1; i < points.length - 1; i++) {
@@ -121,25 +105,16 @@ function offsetPolyline(points: Point2D[], offset: number): Point2D[] {
     const denom = bx * nNext.x + by * nNext.y;
 
     if (Math.abs(denom) < 0.2) {
-      out.push({
-        x: points[i].x + nNext.x * offset,
-        y: points[i].y + nNext.y * offset,
-      });
+      out.push({ x: points[i].x + nNext.x * offset, y: points[i].y + nNext.y * offset });
     } else {
       const scale = offset / denom;
-      out.push({
-        x: points[i].x + bx * scale,
-        y: points[i].y + by * scale,
-      });
+      out.push({ x: points[i].x + bx * scale, y: points[i].y + by * scale });
     }
   }
 
   const lastNormal = normals[normals.length - 1];
   const lastPoint = points[points.length - 1];
-  out.push({
-    x: lastPoint.x + lastNormal.x * offset,
-    y: lastPoint.y + lastNormal.y * offset,
-  });
+  out.push({ x: lastPoint.x + lastNormal.x * offset, y: lastPoint.y + lastNormal.y * offset });
 
   return out;
 }

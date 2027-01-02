@@ -2,6 +2,7 @@ import { Container, Graphics, Polygon } from 'pixi.js';
 
 import { CENTER_HUB_RADIUS, CENTER_ICON_SCALE } from '../../../config/layout-config.ts';
 import { CENTER_ICON_SVG } from '../../../config/topic-icons.ts';
+import type { Point2D } from '../../../model/roadmap-types.ts';
 import type { GraphTheme } from '../../../theme/theme-types.ts';
 import type { SvgTextureCache } from '../../draw/create-svg-texture-cache.ts';
 import { buildSelectionOverlays, drawPolygonGlow } from '../../draw/draw-node-primitives.ts';
@@ -10,6 +11,7 @@ import type { NodesLayerEventHandlers, NodeVisualRef } from '../../scene/scene-t
 import { bindInteractiveNode } from '../bind-node-interaction.ts';
 
 interface BuildCenterHubOptions {
+  corePos?: Point2D;
   isSelected: boolean;
   theme: GraphTheme;
   textureCache: SvgTextureCache;
@@ -17,6 +19,7 @@ interface BuildCenterHubOptions {
 }
 
 function buildCenterHubNode({
+  corePos = { x: 0, y: 0 },
   isSelected,
   theme,
   textureCache,
@@ -62,7 +65,11 @@ function buildCenterHubNode({
     isSelected,
   });
 
-  const container = new Container({ children: [frame, iconSprite, hoverFrame, selectionFrame] });
+  const container = new Container({
+    x: corePos.x,
+    y: corePos.y,
+    children: [frame, iconSprite, hoverFrame, selectionFrame],
+  });
 
   bindInteractiveNode({
     container,

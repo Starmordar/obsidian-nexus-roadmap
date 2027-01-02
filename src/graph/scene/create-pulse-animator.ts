@@ -18,7 +18,6 @@ interface PulseAnimator {
 
 interface CreatePulseAnimatorOptions {
   pulseTracks: PulseTrack[];
-  trunkContainersByTopic: Map<string, Container>;
   pulsingTargets: Container[];
   orbitingDots: OrbitingDotRef[];
 }
@@ -32,7 +31,6 @@ const TRAIL_PROGRESS_DELTA = 0.045;
  */
 function createPulseAnimator({
   pulseTracks,
-  trunkContainersByTopic,
   pulsingTargets,
   orbitingDots,
 }: CreatePulseAnimatorOptions): PulseAnimator {
@@ -59,7 +57,7 @@ function createPulseAnimator({
 
     for (const packet of packets) {
       if (packet.container.destroyed) continue;
-      const trunkAlpha = trunkContainersByTopic.get(packet.track.topicId)?.alpha ?? 0.5;
+      const trunkAlpha = packet.track.sourceContainer?.alpha ?? 0.5;
       if (trunkAlpha < 0.25) {
         packet.container.visible = false;
         continue;

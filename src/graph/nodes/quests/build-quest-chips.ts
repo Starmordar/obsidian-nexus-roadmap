@@ -1,5 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 
+import {
+  formatQuestPillLabel,
+  getQuestLabelPillWidth,
+} from '../../../layout/peripherals/quest-footprint.ts';
 import type { SideQuest } from '../../../model/roadmap-types.ts';
 import type { GraphTheme } from '../../../theme/theme-types.ts';
 import { buildBadgeChip, createCrispText } from '../../draw/create-text-elements.ts';
@@ -20,8 +24,6 @@ interface BuildQuestReviewBadgeOptions {
   theme: GraphTheme;
 }
 
-const MAX_QUEST_PILL_CHARS = 30;
-
 function buildQuestLabelPill({
   quest,
   accentHex,
@@ -31,11 +33,8 @@ function buildQuestLabelPill({
   theme,
 }: BuildQuestLabelPillOptions): Container {
   const { quest: colors } = theme.palette;
-  const displayLabel =
-    quest.label.length <= MAX_QUEST_PILL_CHARS
-      ? quest.label
-      : `${quest.label.slice(0, MAX_QUEST_PILL_CHARS - 1).trimEnd()}…`;
-  const pillW = Math.max(132, Math.round(displayLabel.length * 6.8 + 26));
+  const displayLabel = formatQuestPillLabel(quest.label);
+  const pillW = getQuestLabelPillWidth(quest.label);
   const verts = parseSvgPathVertices(
     theme.shapes.questBadgeChip({ width: pillW, height: 22, cut: 5 }),
   );

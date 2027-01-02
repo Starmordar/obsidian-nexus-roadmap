@@ -2,7 +2,11 @@ import { Container } from 'pixi.js';
 
 import { getSideQuestOpacity } from '../../model/resolve-graph-highlight.ts';
 import type { GraphHighlightMode } from '../../model/resolve-graph-highlight.ts';
-import type { SelectedTarget, VaultRoadmapData } from '../../model/roadmap-types.ts';
+import type {
+  Point2D,
+  SelectedTarget,
+  VaultRoadmapData,
+} from '../../model/roadmap-types.ts';
 import type { GraphTheme } from '../../theme/theme-types.ts';
 import type { SvgTextureCache } from '../draw/create-svg-texture-cache.ts';
 import type {
@@ -10,6 +14,7 @@ import type {
   NodesLayerEventHandlers,
   NodeVisualRef,
   OrbitingDotRef,
+  PillLodRef,
 } from '../scene/scene-types.ts';
 
 import { buildNodeKey } from './bind-node-interaction.ts';
@@ -21,6 +26,7 @@ import { buildCompletedQuestNode } from './quests/build-completed-quest.ts';
 
 interface BuildNodesLayerOptions {
   data: VaultRoadmapData;
+  corePos?: Point2D;
   collapsedTopics: Set<string>;
   selectedTarget: SelectedTarget;
   highlightMode: GraphHighlightMode;
@@ -31,6 +37,7 @@ interface BuildNodesLayerOptions {
 
 function buildNodesLayer({
   data,
+  corePos,
   collapsedTopics,
   selectedTarget,
   highlightMode,
@@ -43,6 +50,7 @@ function buildNodesLayer({
   const centerLayer = new Container();
   const questsLayer = new Container();
   const nodeRefs = new Map<string, NodeVisualRef>();
+  const pillLodRefs: PillLodRef[] = [];
   const pulsingTargets: Container[] = [];
   const orbitingDots: OrbitingDotRef[] = [];
 
@@ -59,6 +67,7 @@ function buildNodesLayer({
         });
         pillsLayer.addChild(pill.container);
         nodeRefs.set(buildNodeKey('section', section.id), pill);
+        pillLodRefs.push(pill.lod);
       }
     }
 
@@ -77,6 +86,7 @@ function buildNodesLayer({
   }
 
   const centerHub = buildCenterHubNode({
+    corePos,
     isSelected: selectedTarget.type === 'center',
     theme,
     textureCache,
@@ -126,6 +136,7 @@ function buildNodesLayer({
     centerLayer,
     questsLayer,
     nodeRefs,
+    pillLodRefs,
     pulsingTargets,
     orbitingDots,
   };

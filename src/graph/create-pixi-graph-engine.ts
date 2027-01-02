@@ -77,6 +77,7 @@ function createPixiGraphEngine(options: PixiGraphEngineOptions): PixiGraphEngine
       if (isDestroyed || doc.hidden) return;
       const dt = ticker.deltaMS / 1000;
       camera?.tick(dt);
+      scene.syncZoom(worldContainer.scale.x);
       scene.tick(dt);
     });
 
@@ -118,7 +119,9 @@ function createPixiGraphEngine(options: PixiGraphEngineOptions): PixiGraphEngine
   return {
     init,
     rebuild: opts => {
-      if (isInitialized && !isDestroyed) scene.rebuild(opts);
+      if (!isInitialized || isDestroyed) return;
+      scene.rebuild(opts);
+      scene.syncZoom(worldContainer.scale.x);
     },
     syncVisualState: opts => {
       if (!isDestroyed) scene.syncVisualState(opts);
